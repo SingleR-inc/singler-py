@@ -2,48 +2,49 @@
 #include "utils.h"
 #include "mattress.h"
 
+#include "pybind11/pybind11.h"
+
 #include "singlepp/singlepp.hpp"
 #include "tatami/tatami.hpp"
-#include "pybind11/pybind11.h"
 
 #include <vector>
 #include <cstdint>
 #include <stdexcept>
 
 pybind11::tuple classify_integrated(
-    uintptr_t test_ptr, 
+    std::uintptr_t test_ptr, 
     const pybind11::list& results,
     const TrainedIntegratedPointer& integrated_build,
     double quantile,
     bool use_fine_tune,
     double fine_tune_threshold,
-    int nthreads)
-{
+    int nthreads
+) {
     const auto& test = mattress::cast(test_ptr)->ptr;
 
     // Setting up the previous results.
-    size_t num_refs = results.size();
-    std::vector<const uint32_t*> previous_results;
+    const auto num_refs = results.size();
+    std::vector<const Label*> previous_results;
     previous_results.reserve(num_refs);
-    for (size_t r = 0; r < num_refs; ++r) {
+    for (I<decltype(num_refs)> r = 0; r < num_refs; ++r) {
         const auto& curres = results[r].cast<pybind11::array>();
-        previous_results.push_back(check_numpy_array<uint32_t>(curres));
+        previous_results.push_back(check_numpy_array<Label>(curres));
     }
 
     // Setting up outputs.
-    size_t ncells = test->ncol();
-    pybind11::array_t<mattress::MatrixIndex> best(ncells);
-    pybind11::array_t<mattress::MatrixValue> delta(ncells);
+    const auto ncells = test->ncol();
+    auto best = tatami::create_container_of_Index_size<pybind11::array_t<mattress::MatrixIndex> >(ncells);
+    auto delta = tatami::create_container_of_Index_size<pybind11::array_t<mattress::MatrixValue> >(ncells);
 
     singlepp::ClassifyIntegratedBuffers<mattress::MatrixIndex, mattress::MatrixValue> buffers;
     buffers.best = static_cast<mattress::MatrixIndex*>(best.request().ptr);
     buffers.delta = static_cast<mattress::MatrixValue*>(delta.request().ptr);
 
-    pybind11::list scores(num_refs);
-    buffers.scores.resize(num_refs);
-    for (size_t l = 0; l < num_refs; ++l) {
-        scores[l] = pybind11::array_t<mattress::MatrixValue>(ncells);
-        buffers.scores[l] = static_cast<mattress::MatrixValue*>(scores[l].cast<pybind11::array>().request().ptr);
+    auto scores = sanisizer::create<pybind11::list>(num_refs);
+    buffers.scores.reserve(num_refs);
+    for (I<decltype(num_refs)> l = 0; l < num_refs; ++l) {
+        scores[l] = tatami::create_container_of_Index_size<pybind11::array_t<mattress::MatrixValue> >(ncells);
+        buffers.scores.push_back(static_cast<mattress::MatrixValue*>(scores[l].template cast<pybind11::array>().request().ptr)); // cast should not make a copy!
     }
 
     // Running the integrated scoring.

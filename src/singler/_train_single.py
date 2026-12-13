@@ -2,7 +2,6 @@ from typing import Any, Literal, Optional, Sequence, Union
 
 import biocutils
 import numpy
-import knncolle
 import mattress
 import delayedarray
 import warnings
@@ -112,7 +111,6 @@ def train_single(
     marker_args: dict = {},
     aggregate: bool = False,
     aggregate_args: dict = {},
-    nn_parameters: Optional[knncolle.Parameters] = knncolle.VptreeParameters(),
     num_threads: int = 1,
 ) -> TrainedSingleReference:
     """
@@ -290,7 +288,6 @@ def train_single(
         label_idx = biocutils.match(aggr.get_column_data().get_column("label"), unique_labels, dtype=numpy.uint32)
 
     ref_ptr = mattress.initialize(ref_data)
-    builder, _ = knncolle.define_builder(nn_parameters)
     return TrainedSingleReference(
         lib.train_single(
             test_features_idx,
@@ -298,7 +295,6 @@ def train_single(
             ref_features_idx,
             label_idx,
             markers_idx,
-            builder.ptr,
             num_threads,
         ),
         full_data = ref_data,

@@ -6,8 +6,9 @@
 #include "singlepp/singlepp.hpp"
 #include "mattress.h"
 
-typedef singlepp::TrainedSingleIntersect<mattress::MatrixIndex, mattress::MatrixValue> TrainedSingleIntersect;
-typedef std::shared_ptr<TrainedSingleIntersect> TrainedSingleIntersectPointer;
+typedef std::uint32_t Label;
+typedef singlepp::TrainedSingle<mattress::MatrixIndex, mattress::MatrixValue> TrainedSingle;
+typedef std::shared_ptr<TrainedSingle> TrainedSinglePointer;
 typedef singlepp::TrainedIntegrated<mattress::MatrixIndex> TrainedIntegrated;
 typedef std::shared_ptr<TrainedIntegrated> TrainedIntegratedPointer;
 

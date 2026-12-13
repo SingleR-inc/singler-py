@@ -38,7 +38,8 @@ class TrainedIntegratedReferences:
 
 def train_integrated(
     test_features: Sequence,
-    ref_prebuilt: Union[dict, Sequence, biocutils.NamedList],
+    ref_features: Sequence,
+    ref_markers: Sequence,
     warn_lost: bool = True,
     num_threads: int = 1,
 ) -> TrainedIntegratedReferences:
@@ -110,11 +111,12 @@ def train_integrated(
 
     # Applying the integration.
     ibuilt = lib.train_integrated(
+        len(test_features)
         all_inter_test,
         [x.ptr for x in all_data],
         all_inter_ref,
         [x._full_label_codes for x in ref_prebuilt],
-        [x._ptr for x in ref_prebuilt],
+        ref_markers,
         num_threads
     )
 
