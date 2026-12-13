@@ -91,7 +91,7 @@ def _clean_matrix(x, features, assay_type, check_missing, num_threads):
         return x, features
 
     ptr = mattress.initialize(x)
-    retain = ptr.row_nan_counts(num_threads=num_threads) == 0
+    retain = ptr.nan_count(True, num_threads=num_threads) == 0
     if retain.all():
         return x, features
 

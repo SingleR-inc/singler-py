@@ -16,7 +16,7 @@ from ._aggregate_reference import aggregate_reference
 class TrainedSingleReference:
     """
     A prebuilt reference object, typically created by :py:meth:`~singler.train_single`.
-    This is intended for advanced users only and should not be serialized.
+    This should not be serialized.
     """
 
     def __init__(
@@ -26,29 +26,19 @@ class TrainedSingleReference:
         full_label_codes: numpy.ndarray,
         labels: Sequence,
         features: Sequence,
+        subset: Sequence,
         markers: dict[Any, dict[Any, Sequence]],
     ):
         self._ptr = ptr
         self._full_data = full_data
         self._full_label_codes = full_label_codes
-        self._features = features
         self._labels = labels
+        self._features = features
+        self._subset = subset
         self._markers = markers
 
-    def num_markers(self) -> int:
-        """
-        Returns:
-            Number of markers to be used for classification.
-            This is the same as the size of the array from :py:meth:`~marker_subset`.
-        """
-        return lib.get_num_markers_from_single_reference(self._ptr)
-
-    def num_labels(self) -> int:
-        """
-        Returns:
-            Number of unique labels in this reference.
-        """
-        return lib.get_num_labels_from_single_reference(self._ptr)
+    def __del__(self):
+        lib.free_single_reference(self._ptr)
 
     @property
     def features(self) -> list:
@@ -71,22 +61,12 @@ class TrainedSingleReference:
         """
         return self._markers
 
-    def marker_subset(self, indices_only: bool = False) -> Union[numpy.ndarray, biocutils.StringList]:
+    @property
+    def subset(self) -> numpy.ndarray:
         """
-        Args:
-            indices_only:
-                Whether to return the markers as indices into :py:attr:`~features`, or as a list of feature identifiers.
-
-        Returns:
-            If ``indices_only = False``, a list of feature identifiers for the markers.
-
-            If ``indices_only = True``, a NumPy array containing the integer indices of features in ``features`` that were chosen as markers.
+        Indices of the features in ``features`` that were chosen as markers.
         """
-        buffer = lib.get_markers_from_single_reference(self._ptr)
-        if indices_only:
-            return buffer
-        else:
-            return biocutils.StringList(self._features[i] for i in buffer)
+        return self._subset
 
 
 def _markers_from_dict(markers: dict[Any, dict[Any, Sequence]], labels: Sequence, available_features: Sequence):
@@ -277,10 +257,12 @@ def train_single(
     if test_features is None:
         test_features_idx = numpy.array(range(len(ref_features)), dtype=numpy.uint32)
         ref_features_idx = numpy.array(range(len(ref_features)), dtype=numpy.uint32)
+        test_nrow = len(ref_features)
     else:
         common_features = _stable_intersect(test_features, ref_features)
         test_features_idx = biocutils.match(common_features, test_features, dtype=numpy.uint32)
         ref_features_idx = biocutils.match(common_features, ref_features, dtype=numpy.uint32)
+        test_nrow = len(test_features)
 
     if aggregate:
         aggr = aggregate_reference(ref_data, ref_labels, ref_features, **aggregate_args)
@@ -288,19 +270,23 @@ def train_single(
         label_idx = biocutils.match(aggr.get_column_data().get_column("label"), unique_labels, dtype=numpy.uint32)
 
     ref_ptr = mattress.initialize(ref_data)
+    trained_ptr, ref_subset = lib.train_single(
+        test_nrow,
+        test_features_idx,
+        ref_ptr.ptr,
+        ref_features_idx,
+        label_idx,
+        markers_idx,
+        num_threads,
+    )
+
     return TrainedSingleReference(
-        lib.train_single(
-            test_features_idx,
-            ref_ptr.ptr,
-            ref_features_idx,
-            label_idx,
-            markers_idx,
-            num_threads,
-        ),
+        trained_ptr,
         full_data = ref_data,
         full_label_codes = label_idx,
         labels = unique_labels,
         features = ref_features,
+        subset = ref_subset,
         markers = markers,
     )
 
@@ -313,9 +299,9 @@ def _identify_genes(ref_data, ref_features, ref_labels, unique_labels, markers, 
     if markers is None:
         if marker_method == "classic":
             markers = get_classic_markers(
-                ref_data=[ref_data],
-                ref_labels=[ref_labels],
-                ref_features=[ref_features],
+                ref_data=ref_data,
+                ref_labels=ref_labels,
+                ref_features=ref_features,
                 num_threads=num_threads,
                 num_de=num_de,
                 **marker_args,

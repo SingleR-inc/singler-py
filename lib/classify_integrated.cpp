@@ -1,4 +1,3 @@
-#include "def.h"
 #include "utils.h"
 #include "mattress.h"
 
@@ -13,14 +12,15 @@
 
 pybind11::tuple classify_integrated(
     std::uintptr_t test_ptr, 
-    const pybind11::list& results,
-    const TrainedIntegratedPointer& integrated_build,
+    pybind11::list results,
+    std::uintptr_t built_ptr,
     double quantile,
     bool use_fine_tune,
     double fine_tune_threshold,
     int nthreads
 ) {
     const auto& test = mattress::cast(test_ptr)->ptr;
+    const auto& built = *static_cast<TrainedIntegrated*>(reinterpret_cast<void*>(built_ptr)); 
 
     // Setting up the previous results.
     const auto num_refs = results.size();
@@ -53,7 +53,7 @@ pybind11::tuple classify_integrated(
     opts.quantile = quantile;
     opts.fine_tune = use_fine_tune;
     opts.fine_tune_threshold = fine_tune_threshold;
-    singlepp::classify_integrated(*test, previous_results, *integrated_build, buffers, opts);
+    singlepp::classify_integrated(*test, previous_results, built, buffers, opts);
 
     pybind11::tuple output(3);
     output[0] = best;

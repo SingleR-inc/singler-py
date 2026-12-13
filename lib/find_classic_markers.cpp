@@ -1,8 +1,8 @@
-#include "def.h"
 #include "utils.h"
 #include "mattress.h"
 
 #include "pybind11/pybind11.h"
+#include "pybind11/stl.h"
 
 #include "tatami/tatami.hpp"
 #include "singler_classic_markers/singler_classic_markers.hpp"

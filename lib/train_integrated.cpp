@@ -1,4 +1,3 @@
-#include "def.h"
 #include "utils.h"
 #include "mattress.h"
 
@@ -11,7 +10,7 @@
 #include <vector>
 #include <memory>
 
-TrainedIntegratedPointer train_integrated(
+std::uintptr_t train_integrated(
     mattress::Index test_nrow,
     pybind11::list test_features,
     pybind11::list references,
@@ -69,7 +68,7 @@ TrainedIntegratedPointer train_integrated(
     opts.num_threads = nthreads;
     auto finished = singlepp::train_integrated(std::move(inputs), opts);
 
-    return TrainedIntegratedPointer(new TrainedIntegrated(std::move(finished)));
+    return reinterpret_cast<std::uintptr_t>(static_cast<void*>(new TrainedIntegrated(std::move(finished))));
 }
 
 void init_train_integrated(pybind11::module& m) {

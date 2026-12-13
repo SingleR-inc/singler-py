@@ -1,4 +1,3 @@
-#include "def.h"
 #include "utils.h"
 #include "mattress.h"
 
@@ -16,8 +15,8 @@ pybind11::tuple train_single(
     pybind11::array intersection_test,
     std::uintptr_t ref_ptr,
     pybind11::array intersection_ref,
-    const pybind11::array& labels,
-    const pybind11::list& markers,
+    pybind11::array labels,
+    pybind11::list markers,
     int nthreads
 ) {
     const auto& ref = mattress::cast(ref_ptr)->ptr;
@@ -73,16 +72,16 @@ pybind11::tuple train_single(
     );
 
     pybind11::tuple output(2);
-    output[0] = TrainedSinglePointer(new decltype(built)(std::move(built)));
     output[1] = sanisizer::create<pybind11::array_t<mattress::Index> >(ref_subset.size(), ref_subset.data());
+    output[0] = reinterpret_cast<std::uintptr_t>(static_cast<void*>(new decltype(built)(std::move(built))));
     return output;
 }
 
-Label get_num_labels_from_single_reference(const TrainedSinglePointer& ptr) {
-    return ptr->num_labels();
+void free_single_reference(std::uintptr_t ptr) {
+    delete static_cast<TrainedSingle*>(reinterpret_cast<void*>(ptr));
 }
 
 void init_train_single(pybind11::module& m) {
     m.def("train_single", &train_single);
-    m.def("get_num_labels_from_single_reference", &get_num_labels_from_single_reference);
+    m.def("free_single_reference", &free_single_reference);
 }

@@ -111,7 +111,7 @@ def train_integrated(
 
     # Applying the integration.
     ibuilt = lib.train_integrated(
-        len(test_features)
+        len(test_features),
         all_inter_test,
         [x.ptr for x in all_data],
         all_inter_ref,
