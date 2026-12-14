@@ -1,10 +1,11 @@
 from typing import Any, Sequence, Union
 
 import biocframe
+import biocutils
 import mattress
 import summarizedexperiment
 
-from . import _lib_singler as lib
+from . import _lib_singler as _lib
 from ._train_single import TrainedSingleReference 
 
 
@@ -80,8 +81,7 @@ def classify_single(
         test_data = test_data.assay(assay_type)
 
     test_ptr = mattress.initialize(test_data)
-
-    best, raw_scores, delta = lib.classify_single(
+    best, raw_scores, delta = _lib.classify_single(
         test_ptr.ptr,
         ref_prebuilt._ptr,
         quantile,
@@ -90,7 +90,7 @@ def classify_single(
         num_threads
     )
 
-    all_labels = ref_prebuilt.labels
+    all_labels = ref_prebuilt.get_labels()
     scores = {}
     for i, l in enumerate(all_labels):
         scores[l] = raw_scores[i]
@@ -100,10 +100,6 @@ def classify_single(
         "best": [all_labels[b] for b in best], 
         "scores": scores_df, 
         "delta": delta
-    })
-    output = output.set_metadata({
-        "used": ref_prebuilt.marker_subset(),
-        "markers": ref_prebuilt.markers,
     })
 
     return output

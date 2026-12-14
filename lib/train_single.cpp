@@ -9,12 +9,10 @@
 
 #include <vector>
 #include <memory>
+#include <cstdint>
 
-pybind11::tuple train_single(
-    mattress::Index test_nrow,
-    pybind11::array intersection_test,
+std::uintptr_t train_single(
     std::uintptr_t ref_ptr,
-    pybind11::array intersection_ref,
     pybind11::array labels,
     pybind11::list markers,
     int nthreads
@@ -45,36 +43,49 @@ pybind11::tuple train_single(
         }
     }
 
-    // Preparing the features.
-    const auto ninter = intersection_test.size();
-    if (!sanisizer::is_equal(ninter, intersection_ref.size())) {
-        throw std::runtime_error("length of 'intersection_test' and 'intersection_ref' should be the same");
-    }
-
-    auto tfptr = check_numpy_array<mattress::Index>(intersection_test);
-    auto rfptr = check_numpy_array<mattress::Index>(intersection_ref);
-    singlepp::Intersection<mattress::MatrixIndex> inter;
-    inter.reserve(ninter);
-    for (I<decltype(ninter)> i = 0; i < ninter; ++i) {
-        inter.emplace_back(tfptr[i], rfptr[i]);
-    }
-
     // Building the indices.
-    std::vector<mattress::Index> ref_subset;
     auto built = singlepp::train_single(
-        test_nrow,
-        inter,
         *ref,
         check_numpy_array<Label>(labels),
         std::move(markers2),
-        &ref_subset,
         opts
     );
 
-    pybind11::tuple output(2);
-    output[1] = sanisizer::create<pybind11::array_t<mattress::Index> >(ref_subset.size(), ref_subset.data());
-    output[0] = reinterpret_cast<std::uintptr_t>(static_cast<void*>(new decltype(built)(std::move(built))));
-    return output;
+    return reinterpret_cast<std::uintptr_t>(static_cast<void*>(new decltype(built)(std::move(built))));
+}
+
+pybind11::array fetch_subset_from_single_reference(std::uintptr_t ptr) {
+    const auto& built = *static_cast<TrainedSingle*>(reinterpret_cast<void*>(ptr));
+    const auto& sub = built.subset();
+    return sanisizer::create<pybind11::array_t<mattress::Index> >(sub.size(), sub.data());
+}
+
+pybind11::list fetch_markers_from_single_reference(std::uintptr_t ptr) {
+    const auto& built = *static_cast<TrainedSingle*>(reinterpret_cast<void*>(ptr));
+    const auto& sub = built.subset();
+    const auto& markers = built.markers();
+
+    const auto nlabels1 = markers.size();
+    auto output1 = sanisizer::create<pybind11::list>(nlabels1);
+    for (I<decltype(nlabels1)> g1 = 0; g1 < nlabels1; ++g1) {
+        const auto nlabels2 = markers[g1].size();
+        auto output2 = sanisizer::create<pybind11::list>(nlabels2);
+
+        for (I<decltype(nlabels2)> g2 = 0; g2 < nlabels2; ++g2) {
+            const auto& ivec = markers[g1][g2];
+            const auto nmarkers = ivec.size();
+            auto ovec = sanisizer::create<pybind11::array_t<mattress::Index> >(nmarkers);
+            auto optr = static_cast<mattress::Index*>(ovec.request().ptr);
+
+            for (I<decltype(nmarkers)> m = 0; m < nmarkers; ++m) {
+                optr[m] = sub[ivec[m]];
+            }
+            output2[g2] = std::move(ovec);
+        }
+        output1[g1] = std::move(output2);
+    }
+
+    return output1;
 }
 
 void free_single_reference(std::uintptr_t ptr) {
@@ -83,5 +94,7 @@ void free_single_reference(std::uintptr_t ptr) {
 
 void init_train_single(pybind11::module& m) {
     m.def("train_single", &train_single);
+    m.def("fetch_subset_from_single_reference", &fetch_subset_from_single_reference);
+    m.def("fetch_markers_from_single_reference", &fetch_markers_from_single_reference);
     m.def("free_single_reference", &free_single_reference);
 }

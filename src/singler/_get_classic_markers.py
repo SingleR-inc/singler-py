@@ -5,23 +5,19 @@ import mattress
 import numpy
 import biocutils
 
-from . import _lib_singler as lib
-from ._utils import (
-    _clean_matrix,
-    _create_map,
-    _stable_intersect,
-    _stable_union,
-)
+from . import _lib_singler as _lib
+from . import _utils as _ut
 
 
 def get_classic_markers(
     ref_data: Any,
     ref_labels: Sequence,
-    ref_features: Sequence, 
+    ref_features: Optional[Sequence] = None, 
     block: Optional[Sequence] = None,
     assay_type: Union[str, int] = "logcounts",
     check_missing: bool = True,
-    num_de: Optional[int] = None,
+    num_markers: Optional[int] = None,
+    report_index: bool = False,
     num_threads: int = 1,
 ) -> dict[Any, dict[Any, list]]:
     """
@@ -40,6 +36,7 @@ def get_classic_markers(
 
         ref_features:
             Sequence of feature identifiers corresponding to the rows of ``ref_data``.
+            This may be ``None`` if ``ref_data`` is a ``SummarizedExperiment``, in which case it will default to the row names of ``ref_data``.
 
         block:
             Sequence of block assignments corresponding to the columns of ``ref_data``.
@@ -53,9 +50,13 @@ def get_classic_markers(
             Whether to check for and remove rows with missing (NaN) values in the reference matrices.
             This can be set to ``False`` if it is known that no NaN values exist.
 
-        num_de:
+        num_markers:
             Number of differentially expressed genes to use as markers for each pairwise comparison between labels.
             If ``None``, an appropriate number of genes is automatically determined.
+
+        report_index:
+            Whether to report markers as row indices into ``ref_data``.
+            If ``False``, markers are instead identified based on ``ref_features``.
 
         num_threads:
             Number of threads to use for the calculations.
@@ -69,18 +70,12 @@ def get_classic_markers(
         >>> ref = singler.mock_reference_data()
         >>> import scranpy
         >>> ref = scranpy.normalize_rna_counts_se(ref)
-        >>> classical = singler.get_classic_markers(ref, ref.get_column_data()["label"], ref.get_row_names())
+        >>> classical = singler.get_classic_markers(ref, ref.get_column_data()["label"])
         >>> classical["A"]["B"]
     """
 
-    ref, feats = _clean_matrix(
-        ref_data,
-        ref_features,
-        assay_type=assay_type,
-        check_missing=check_missing,
-        num_threads=num_threads,
-    )
-    mat = mattress.initialize(ref)
+    ref_data, ref_features = _ut._extract_from_se(ref_data, ref_features, assay_type, fail_unnamed = False)
+    ref_data, ref_features, retained = _ut._clean_matrix(ref_data, ref_features, check_missing = check_missing, num_threads = num_threads)
 
     unique_labels, label_idx = biocutils.factorize(ref_labels, sort_levels=True, dtype=numpy.uint32, fail_missing=True)
     if block is not None:
@@ -90,22 +85,33 @@ def get_classic_markers(
         blockind = None
         nblocks = None
 
-    raw_markers = lib.find_classic_markers(
-        mat.ptr,
+    ref_mat = mattress.initialize(ref_data)
+    raw_markers = _lib.find_classic_markers(
+        ref_mat.ptr,
         label_idx,
         len(unique_labels),
         blockind,
         nblocks,
-        num_de,
+        num_markers,
         num_threads
     )
 
+    if not report_index and ref_features is None:
+        raise ValueError("'ref_features' must be provided if 'report_index = False'")
     markers = {}
     for i, x in enumerate(unique_labels):
         current = {}
         for j, y in enumerate(unique_labels):
-            current[y] = biocutils.StringList(feats[k] for k in raw_markers[i][j])
+            curraw = raw_markers[i][j]
+            if report_index:
+                if retained is None:
+                    current[y] = curraw
+                else:
+                    current[y] = biocutils.subset(retained, curraw)
+            else:
+                current[y] = biocutils.StringList(ref_features[k] for k in curraw)
         markers[x] = current
+
     return markers
 
 
@@ -125,4 +131,4 @@ def number_of_classic_markers(num_labels: int) -> int:
         >>> import singler
         >>> singler.number_of_classic_markers(15)
     """
-    return lib.number_of_classic_markers(num_labels)
+    return _lib.number_of_classic_markers(num_labels)

@@ -1,4 +1,4 @@
-from typing import Sequence, Optional, Union
+from typing import Sequence, Optional, Union, Any
 
 import numpy 
 import biocutils
@@ -36,10 +36,30 @@ class TrainedIntegratedReferences:
         return self._names
 
 
+class prepare_integrated_reference(
+    ref_data: Any,
+    ref_labels: Sequence,
+    ref_features: Sequence,
+    markers: Optional[dict] = None
+) -> tuple:
+    if len(ref_features) != ref_data.shape[0]:
+        raise ValueError("length of 'ref_features' should be equal to the number of rows of 'ref_data'")
+
+    lablev, labind = biocutils.factorize(ref_labels, sort_levels=True, dtype=numpy.uint32, fail_missing = True) 
+
+    if len(markers) != len(lablev):
+        raise ValueError("number of unique labels should be equal to length of 'markers'")
+    new_markers = []
+    for lab in lablev:
+        new_markers.append(biocutils.match(markers[lab], ref_features, fail_missing=True))
+
+    return (ref_data, ref_features, lablev, labind, new_markers)
+
+
+
 def train_integrated(
     test_features: Sequence,
-    ref_features: Sequence,
-    ref_markers: Sequence,
+    references: Sequence,
     warn_lost: bool = True,
     num_threads: int = 1,
 ) -> TrainedIntegratedReferences:
@@ -77,14 +97,16 @@ def train_integrated(
         >>> import scranpy
         >>> ref1 = scranpy.normalize_rna_counts_se(ref1)
         >>> ref2 = scranpy.normalize_rna_counts_se(ref2)
-        >>> 
-        >>> # Building a classifier for each reference.
         >>> test = singler.mock_test_data(ref)
-        >>> built1 = singler.train_single(ref1, ref1.get_column_data()["label"], ref1.get_row_names())
-        >>> built2 = singler.train_single(ref2, ref2.get_column_data()["label"], ref2.get_row_names())
         >>> 
         >>> # Creating an integrated classifier across references.
-        >>> in_built = singler.train_integrated(test.get_row_names(), {"first": built1, "second": built2})
+        >>> in_built = singler.train_integrated(
+        >>>     test.get_row_names(), 
+        >>>     [
+        >>>         single.prepare_integrated_reference(ref1, ref1.get_column_data()["label"]),
+        >>>         single.prepare_integrated_reference(ref2, ref2.get_column_data()["label"])
+        >>>     ]
+        >>> )
         >>> in_built.reference_labels
         >>> in_built.reference_names
     """
