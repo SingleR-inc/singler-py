@@ -4,7 +4,6 @@ import biocutils
 import biocframe
 import warnings
 
-from ._utils import _clean_matrix, _restrict_features, _to_NamedList
 from ._train_single import train_single
 from ._train_integrated import train_integrated
 from ._classify_single import classify_single

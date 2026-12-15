@@ -12,8 +12,8 @@ pybind11_add_module(_lib_singler
     lib/find_classic_markers.cpp
     lib/train_single.cpp
     lib/classify_single.cpp
-#    lib/train_integrated.cpp
-#    lib/classify_integrated.cpp
+    lib/train_integrated.cpp
+    lib/classify_integrated.cpp
     lib/init.cpp
 )
 

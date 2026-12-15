@@ -10,6 +10,6 @@ PYBIND11_MODULE(_lib_singler, m) {
     init_find_classic_markers(m);
     init_train_single(m);
     init_classify_single(m);
-//    init_train_integrated(m);
-//    init_classify_integrated(m);
+    init_train_integrated(m);
+    init_classify_integrated(m);
 }

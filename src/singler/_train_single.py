@@ -23,11 +23,13 @@ class TrainedSingleReference:
         self,
         ptr: int,
         labels: Sequence,
-        features: Sequence
+        features: Sequence,
+        other: tuple
     ):
         self._ptr = ptr
         self._labels = labels
         self._features = features
+        self._other = other
 
     def __del__(self):
         _lib.free_single_reference(self._ptr)
@@ -38,6 +40,21 @@ class TrainedSingleReference:
             List of feature identifiers.
         """
         return self._features
+
+    def get_subset(self, report_indices: bool = False) -> list:
+        """
+        Args:
+            report_indices:
+                Whether to report markers as row indices of the reference matrix.
+                If ``False``, the identifiers in :py:meth:`~get_features` are used instead.
+
+        Returns:
+            Union of all markers from all pairwise comparisons between labels.
+        """
+        sub = _lib.fetch_subset_from_single_reference(self._ptr)
+        if not report_indices:
+            sub = biocutils.subset(self._features, sub)
+        return sub
 
     def get_labels(self) -> list:
         """
@@ -69,21 +86,6 @@ class TrainedSingleReference:
             output[g1] = current
         return output
 
-    def get_subset(self, report_indices: bool = False) -> list:
-        """
-        Args:
-            report_indices:
-                Whether to report markers as row indices of the reference matrix.
-                If ``False``, the identifiers in :py:meth:`~get_features` are used instead.
-
-        Returns:
-            Union of all markers from all pairwise comparisons between labels.
-        """
-        sub = _lib.fetch_subset_from_single_reference(self._ptr)
-        if not report_indices:
-            sub = biocutils.subset(self._features, sub)
-        return sub
-
 
 def _markers_from_dict(markers: dict[Any, dict[Any, Sequence]], labels: Sequence, available_features: Sequence):
     fmapping = {}
@@ -95,7 +97,7 @@ def _markers_from_dict(markers: dict[Any, dict[Any, Sequence]], labels: Sequence
 def train_single(
     ref_data: Any,
     ref_labels: Sequence,
-    ref_features: Sequence,
+    ref_features: Optional[Sequence] = None,
     assay_type: Union[str, int] = "logcounts",
     markers: Optional[dict] = None,
     marker_method: Literal["classic", "auc", "cohens_d"] = "classic",
@@ -123,6 +125,7 @@ def train_single(
 
         ref_features:
             Sequence of identifiers for each feature, i.e., row in ``ref_data``.
+            This may be ``None`` if ``ref_data`` is a ``SummarizedExperiment``, in which case it will default to the row names of ``ref_data``.
 
         assay_type:
             Assay containing the expression matrix, if ``ref_data`` is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.
@@ -186,40 +189,16 @@ def train_single(
         >>> ref = scranpy.normalize_rna_counts_se(ref)
         >>> 
         >>> # Training a classifier.
-        >>> built = singler.train_single(ref, ref.get_column_data()["label"], ref.get_row_names())
-        >>> built.num_labels
-        >>> built.num_markers
-        >>> built.labels
-        >>> built.markers["A"]["B"] # markers for A over B.
-        >>> len(built.marker_subset()) 
+        >>> built = singler.train_single(ref, ref.get_column_data()["label"])
+        >>> built.get_labels()
+        >>> built.get_markers()["A"]["B"] # markers for A over B.
+        >>> len(built.get_subset()) 
     """
 
-    if isinstance(ref_data, singlecellexperiment.SingleCellExperiment) and sce_hint_markers:
-        hints = []
-        what = "SingleCellExperiment"
-        if de_method == "classic":
-            hints.append("'marker_method = \"auc\"' or \"cohens_d\"")
-        if ref_data.shape[1] >= 1000 and not aggregate:
-            what = "large " + what
-            hints.append("'aggregate = TRUE' for speed")
-        if len(hints) > 0:
-            msg = "Detected a " + what + " as the reference dataset, consider setting " + " and ".join(hints) + " in train_single()."
-            msg += " If you know better, this hint can be disabled with 'hint.sce=FALSE'."
-            import textwrap
-            print('\n'.join(textwrap.wrap(msg, width=80)))
-            hint_sce = False # only need to print this message once.
-
+    _hint_sce_markers(ref_data, markers, hint_sce_markers)
     ref_data, ref_features = _ut._extract_from_se(ref_data, ref_features, assay_type)
-
-    # Removing missing labels.
-    if None in ref_labels:
-        keep = []
-        for i, f in enumerate(ref_labels):
-            if not f is None:
-                keep.append(i)
-        ref_data = delayedarray.DelayedArray(ref_data)[:,keep]
-        ref_labels = biocutils.subset_sequence(ref_labels, keep)
-    unique_labels, label_idx = biocutils.factorize(ref_labels, sort_levels=True, dtype=numpy.uint32, fail_missing=True)
+    ref_data, ref_labels = _strip_missing_labels(ref_data, ref_labels)
+    unique_labels, label_idx = biocutils.factorize(ref_labels, sort_levels = True, dtype = numpy.uint32, fail_missing = True)
 
     if markers is None:
         markers = _identify_new_markers(
@@ -234,10 +213,14 @@ def train_single(
         markers = _validate_predefined_markers(
             markers = markers,
             ref_features = ref_features,
-            ref_labels = ref_labels,
             unique_labels = unique_labels,
             marker_indices = marker_indices
         )
+
+    if aggregate:
+        aggr = aggregate_reference(ref_data, ref_labels, ref_features, **aggregate_args, num_threads = num_threads)
+        ref_data = aggr.assay(0)
+        label_idx = biocutils.match(aggr.get_column_data().get_column("label"), unique_labels, dtype=numpy.uint32)
 
     markers_idx = []
     for g1 in unique_labels:
@@ -246,11 +229,6 @@ def train_single(
             current = markers[g1][g2]
             inner_instance.append(numpy.array(current, dtype=numpy.uint32, copy=None))
         markers_idx.append(inner_instance)
-
-    if aggregate:
-        aggr = aggregate_reference(ref_data, ref_labels, ref_features, **aggregate_args)
-        ref_data = aggr.assay(0)
-        label_idx = biocutils.match(aggr.get_column_data().get_column("label"), unique_labels, dtype=numpy.uint32)
 
     ref_ptr = mattress.initialize(ref_data)
     trained_ptr = _lib.train_single(
@@ -263,8 +241,43 @@ def train_single(
     return TrainedSingleReference(
         trained_ptr,
         labels = unique_labels,
-        features = ref_features
+        features = ref_features,
+        other = (ref_data, label_idx)
     )
+
+
+def _hint_sce_markers(ref_data, markers, hint_sce_markers):
+    if markers is not None:
+        return
+    if not isinstance(ref_data, singlecellexperiment.SingleCellExperiment):
+        return
+    if not hint_sce_markers:
+        return
+
+    hints = []
+    what = "SingleCellExperiment"
+    if de_method == "classic":
+        hints.append("'marker_method = \"auc\"' or \"cohens_d\"")
+    if ref_data.shape[1] >= 1000 and not aggregate:
+        what = "large " + what
+        hints.append("'aggregate = TRUE' for speed")
+    if len(hints) > 0:
+        msg = "Detected a " + what + " as the reference dataset, consider setting " + " and ".join(hints) + " in train_single()."
+        msg += " If you know better, this hint can be disabled with 'hint.sce=FALSE'."
+        import textwrap
+        print('\n'.join(textwrap.wrap(msg, width=80)))
+
+
+def _strip_missing_labels(ref_data, ref_labels) -> tuple:
+    if None not in ref_labels:
+        return ref_data, ref_labels
+    keep = []
+    for i, f in enumerate(ref_labels):
+        if not f is None:
+            keep.append(i)
+    ref_data = delayedarray.DelayedArray(ref_data)[:,keep]
+    ref_labels = biocutils.subset_sequence(ref_labels, keep)
+    return ref_data, ref_labels
 
 
 def _identify_new_markers(ref_data, ref_labels, marker_method, num_markers, marker_args, num_threads):
@@ -300,6 +313,8 @@ def _identify_new_markers(ref_data, ref_labels, marker_method, num_markers, mark
         groups = ref_labels,
         num_threads = num_threads,
         all_pairwise = num_markers,
+        compute_group_mean = False,
+        compute_group_detected = False,
         compute_delta_detected = False,
         compute_delta_mean = False,
         compute_auc = compute_auc,
@@ -310,20 +325,19 @@ def _identify_new_markers(ref_data, ref_labels, marker_method, num_markers, mark
     groups = stats["group_ids"]
 
     markers = {}
-    for g1, group1 in enumerate(groups):
+    for i, g1 in enumerate(groups):
         group_markers = {}
-        g1best = allbest[g1]
-        for g2, group2 in enumerate(groups):
-            if g1 == g2:
-                group_markers[group2] = numpy.array([], dtype=numpy.uint32)
-                continue
-            g2best = g1best[g2]
-            group_markers[group2] = g2best["index"]
-        markers[group1] = group_markers 
+        g1best = allbest[i]
+        for j, g2 in enumerate(groups):
+            if i == j:
+                group_markers[g2] = numpy.array([], dtype=numpy.uint32)
+            else:
+                group_markers[g2] = g1best[j].get_column("index")
+        markers[g1] = group_markers 
     return markers
 
 
-def _validate_predefined_markers(ref_features, ref_labels, unique_labels, markers):
+def _validate_predefined_markers(markers, ref_features, unique_labels, marker_indices):
     if not isinstance(markers, dict):
         if isinstance(markers, biocutils.NamedList):
             markers = markers.to_dict()
@@ -348,12 +362,12 @@ def _validate_predefined_markers(ref_features, ref_labels, unique_labels, marker
                 continue
             g2markers = g1markers[g2]
             if marker_indices:
-                for gi in g2markers: 
-                    if gi < 0 or gi >= len(ref_features):
+                for m in g2markers: 
+                    if m < 0 or m >= len(ref_features):
                         raise ValueError("'markers[" + g1 + "][" + g2 + "]' contains out-of-range indices")
-                outmarkers[g2] = ref_features
+                outmarkers[g2] = g2markers
             else:
-                outmarkers[g2] = matcher.match(ref_features)
+                outmarkers[g2] = matcher.match(g2markers)
         new_markers[g1] = outmarkers
 
     return new_markers
