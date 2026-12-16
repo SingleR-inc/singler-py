@@ -40,7 +40,7 @@ def _stable_intersect(*args) -> list:
 def _extract_from_se(x, features, assay_type: str, fail_unnamed: bool = True) -> tuple:
     if isinstance(x, summarizedexperiment.SummarizedExperiment):
         if features is None:
-            features = x.get_row_names()
+            features = x.get_row_names().as_list()
         x = x.assay(assay_type)
 
     curshape = x.shape

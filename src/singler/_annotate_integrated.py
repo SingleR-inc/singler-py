@@ -2,26 +2,68 @@ from typing import Any, Optional, Sequence, Tuple, Union
 
 import biocutils
 import biocframe
-import warnings
+import delayedarray
 
 from ._train_single import train_single
-from ._train_integrated import train_integrated
+from ._train_integrated import train_integrated, prepare_for_train_integrated
 from ._classify_single import classify_single
 from ._classify_integrated import classify_integrated
+from . import _utils as _ut
+
+
+def prepare_for_annotate_integrated( 
+    ref_data: Any,
+    ref_labels: Sequence,
+    ref_features: Optional[Sequence] = None,
+    ref_assay_type: Union[str, int] = "logcounts",
+    ref_check_missing: bool = True,
+    train_single_args: dict = {},
+    classify_single_args: dict = {}
+) -> tuple:
+    """
+    Prepare a reference dataset for :py:func:`~annotate_integrated`.
+
+    Args:
+        ref_data:
+            A matrix-like object representing the reference dataset, where rows are features and columns are samples.
+            Entries should be expression values, usually log-transformed (see comments for the ``ref_data`` argument in :py:func:`~singler.train_single`).
+
+            Alternatively, a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment` containing such a matrix in one of its assays.
+
+        ref_labels:
+            Sequence of length equal to the number of columns of ``ref_data``, containing the label associated with each column.
+
+        ref_features:
+            Sequence of length equal to the number of rows of ``ref_data``, containing the feature identifier for each row.
+            Alternatively ``None``, to use the row names of the experiment as features.
+
+        ref_assay_type:
+            Assay containing the expression matrix, if ``ref_data`` is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.
+
+        ref_check_missing:
+            Whether to remove rows with missing values from the reference dataset.
+
+        train_args:
+            Further arguments to pass to :py:func:`~singler.train_single` for this reference.
+
+        classify_args:
+            Further arguments to pass to :py:func:`~singler.classify_single` for this reference.
+
+    Return:
+        A tuple to be used in the ``references`` argument of :py:func:`~annotate_integrated`.
+        The structure of this tuple is considered an implementation detail.
+    """
+    ref_data, ref_features = _ut._extract_from_se(ref_data, ref_features, ref_assay_type)
+    return (ref_data, ref_labels, ref_features, ref_check_missing, train_single_args, classify_single_args)
 
 
 def annotate_integrated(
     test_data: Any,
-    ref_data: Union[dict, Sequence, biocutils.NamedList],
-    ref_labels: Union[dict, Sequence, biocutils.NamedList],
+    references: Sequence,
     test_features: Optional[Sequence] = None,
-    ref_features: Optional[Union[dict, Sequence, biocutils.NamedList]] = None,
     test_assay_type: Union[str, int] = 0,
-    ref_assay_type: Union[str, int] = "logcounts",
     test_check_missing: bool = False,
-    ref_check_missing: bool = True,
-    train_single_args: dict = {},
-    classify_single_args: dict = {},
+    restrict_features: Optional[Sequence] = None,
     train_integrated_args: dict = {},
     classify_integrated_args: dict = {},
     num_threads: int = 1,
@@ -37,59 +79,19 @@ def annotate_integrated(
 
             Alternatively, a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment` containing such a matrix in one of its assays.
 
-        ref_data:
-            Sequence consisting of one or more of the following:
-
-            - A matrix-like object representing the reference dataset, where rows are features and columns are samples.
-              Entries should be expression values, usually log-transformed (see comments for the ``ref_data`` argument in :py:func:`~singler.train_single`).
-            - A ``SummarizedExperiment`` object containing such a matrix in its assays.
-
-            Alternatively, a dictionary where each value is a matrix-like object or ``SummarizedExperiment`` and each key is the name of the reference.
-
-            Alternatively, a (possibly named) :py:class:`~biocutils.NamedList.NamedList` where each entry is a matrix-like object or ``SummarizedExperiment``.
-
-        ref_labels:
-            Sequence of the same length as ``ref_data``.
-            The ``i``-th entry should be a sequence of length equal to the number of columns of ``ref_data[i]``, containing the label associated with each column.
-
-            Alternatively, a dictionary where each value is a sequence of column labels and each key is the name of the reference.
-
-            Alternatively, a :py:class:`~biocutils.NamedList.NamedList` where each entry is a sequence of column names.
-            If the ``NamedList`` is named, the names should be the same as those of ``ref_data``.
+        references:
+            Dictionary where the keys are the names of the references and the values are tuples of reference-specific information.
+            Each tuple should be constructed by :py:func:`~prepare_for_annotate_integrated`.
 
         test_features:
             Sequence of length equal to the number of rows in ``test_data``, containing the feature identifier for each row.
             Alternatively ``None``, to use the row names of the experiment as features.
-
-        ref_features:
-            Sequence of the same length as ``ref_data``.
-            The ``i``-th entry should be a sequence of length equal to the number of rows of ``ref_data[i]``, containing the feature identifier associated with each row.
-            Alternatively, the ``i``-th entry may be set to ``None`` to use the row names of the experiment as features.
-
-            Alternatively, a dictionary where each value is a sequence of feature names and each key is the name of the reference.
-
-            Alternatively, a :py:class:`~biocutils.NamedList.NamedList` where each entry is a sequence of feature names.
-            If the ``NamedList`` is named, the names should be the same as those of ``ref_data``.
-
-            If ``None``, the row names are used for all references, assuming ``ref_data`` only contains ``SummarizedExperiment`` objects.
 
         test_assay_type:
             Assay of ``test_data`` containing the expression matrix, if ``test_data`` is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.
 
         test_check_missing:
             Whether to check for and remove missing (i.e., NaN) values from the test dataset.
-
-        ref_assay_type:
-            Assay containing the expression matrix for any entry of ``ref_data`` that is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.
-
-        ref_check_missing:
-            Whether to check for and remove missing (i.e., NaN) values from the reference datasets.
-
-        train_single_args:
-            Further arguments to pass to :py:func:`~singler.train_single`.
-
-        classify_single_args:
-            Further arguments to pass to :py:func:`~singler.classify_single`.
 
         train_integrated_args:
             Further arguments to pass to :py:func:`~singler.train_integrated`.
@@ -101,12 +103,11 @@ def annotate_integrated(
             Number of threads to use for the various steps.
 
     Returns:
-        A :py:class:`~biocutils.NamedList.NamedList` containing the following elements.
+        A :py:class:`~biocframe.BiocFrame` containing the following columns:
 
-        - `"single"`: a ``NamedList`` of :py:class:`~biocframe.BiocFrame.BiocFrame` objects, containing the per-reference classification results.
-          Each entry is equivalent to running :py:func:`~singler.annotate_single` for ``test_data`` on the corresponding reference separately.
-          If ``ref_data`` was named, the ``NamedList`` will also be named.
-        - A :py:class:`~biocframe.BiocFrame.BiocFrame` from :py:func:`~singler.classify_integrated`, containing the integrated results across references.
+        - ``single``: a ``BiocFrame`` where each column is named after a reference and contains the classification results for that reference.
+          Each column is another ``BiocFrame`` that is equivalent to running :py:func:`~singler.annotate_single` for ``test_data`` with the corresponding reference. 
+        - ``integrated``: a ``BiocFrame`` from :py:func:`~singler.classify_integrated`, containing the integrated results across references.
 
     Examples:
         >>> # Mocking up data.
@@ -126,120 +127,94 @@ def annotate_integrated(
         >>> 
         >>> # Classifying within and across references.
         >>> test = singler.mock_test_data(ref)
-        >>> full_res = singler.annotate_integrated(
-        >>>     test,
-        >>>     [ref1, ref2],
-        >>>     [ref1.get_column_data()["label"], ref2.get_column_data()["label"]]
-        >>> ) 
+        >>> references = {
+        >>>     "first": singler.prepare_for_annotate_integrated(ref1, ref1.get_column_data()["label"]),
+        >>>     "second": singler.prepare_for_annotate_integrated(ref2, ref2.get_column_data()["label"])
+        >>> }
+        >>> full_res = singler.annotate_integrated(test, references)
         >>> 
-        >>> print(full_res["single"][0]) # i.e., classification against ref1
-        >>> print(full_res["single"][1]) # i.e., classification against ref2
-        >>> print(full_res["integrated"]) # combined classification results
+        >>> print(full_res["single"]["first"])
+        >>> print(full_res["single"]["second"])
+        >>> print(full_res["integrated"])
     """
 
-    ref_data = _to_NamedList(ref_data)
-    ref_labels = _to_NamedList(ref_labels)
+    test_data, test_features = _ut._extract_from_se(test_data, test_features, test_assay_type)
+    test_data, test_features, _ = _ut._clean_matrix(test_data, test_features, check_missing = test_check_missing, num_threads = num_threads)
 
-    nrefs = len(ref_data)
-    if ref_features is None:
-        ref_features = [None] * nrefs
-    ref_features = _to_NamedList(ref_features)
+    if not isinstance(references, dict):
+        if isinstance(references, biocutils.NamedList):
+            references = references.as_dict()
+        else:
+            raise ValueError("'references' should be a dictionary where the reference names are keys")
 
-    if nrefs != len(ref_labels):
-        raise ValueError("'ref_data' and 'ref_labels' must be the same length")
-    if nrefs != len(ref_features):
-        raise ValueError("'ref_data' and 'ref_features' must be the same length")
+    ref_names = []
+    ref_data_all = []
+    ref_labels_all = []
+    ref_features_all = []
+    train_args_all = []
+    classify_args_all = []
 
-    ref_names = ref_data.get_names()
-    if ref_data.get_names() != ref_labels.get_names():
-        warnings.warn("'ref_labels' and 'ref_data' should have the same keys/names")
-    if ref_data.get_names() != ref_features.get_names():
-        warnings.warn("'ref_features' and 'ref_data' should have the same keys/names")
+    for ref_name, ref_info in references.items():
+        ref_names.append(ref_name)
+        ref_data, ref_labels, ref_features, ref_check_missing, train_args, classify_args = ref_info
+        ref_data, ref_features, _ = _ut._clean_matrix(ref_data, ref_features, check_missing = ref_check_missing, num_threads = num_threads)
+        ref_data_all.append(ref_data)
+        ref_labels_all.append(ref_labels)
+        ref_features_all.append(ref_features)
+        train_args_all.append(train_args)
+        classify_args_all.append(classify_args)
 
-    test_data, test_features = _clean_matrix(
-        test_data,
-        test_features,
-        assay_type=test_assay_type,
-        check_missing=test_check_missing,
-        num_threads=num_threads,
-    )
+    # Only keeping genes in the intersection.
+    to_unify = [test_features] + ref_features_all
+    if restrict_features is not None:
+        to_unify.append(restrict_features)
+    unified = _ut._stable_intersect(*to_unify)
 
-    all_ref_data = []
-    all_ref_labels = []
-    all_ref_features = []
-    for r in range(nrefs):
-        curref_labels = ref_labels[r]
-        if isinstance(curref_labels, str):
-            warnings.warn(
-                "setting 'ref_labels' to a column name of the column data is deprecated",
-                category=DeprecationWarning
-            )
-            curref_labels = ref_data[r].get_column_data().column(curref_labels)
-        all_ref_labels.append(curref_labels)
-
-        curref_data, curref_features = _clean_matrix(
-            ref_data[r],
-            ref_features[r],
-            assay_type=ref_assay_type,
-            check_missing=ref_check_missing,
-            num_threads=num_threads,
-        )
-
-        all_ref_data.append(curref_data)
-        all_ref_features.append(curref_features)
-
-        # Pre-slicing the test dataset so that we force the downstream analysis
-        # to only consider genes that are present in all datasets (test and
-        # reference). This avoids the warning in classify_integrated().
-        test_data, test_features = _restrict_features(
-            test_data,
-            test_features,
-            curref_features
-        )
-
-    if test_data.shape[0] == 0:
-        raise ValueError("no genes in common across test and reference datasets")
+    test_keep = biocutils.match(unified, test_features)
+    test_data = delayedarray.DelayedArray(test_data)[test_keep,:]
 
     all_built = []
     all_results = []
+    for i, ref_data in enumerate(ref_data_all):
+        ref_keep = biocutils.match(unified, ref_features_all[i])
+        subref = delayedarray.DelayedArray(ref_data)[ref_keep,:]
 
-    for r in range(nrefs):
         curbuilt = train_single(
-            ref_data=all_ref_data[r],
-            ref_labels=all_ref_labels[r],
-            ref_features=all_ref_features[r],
-            test_features=test_features,
-            **train_single_args,
-            check_missing=False,
-            num_threads=num_threads,
+            ref_data = subref,
+            ref_labels = ref_labels_all[i],
+            **train_args_all[i],
+            num_threads = num_threads
         )
 
         res = classify_single(
             test_data,
-            ref_prebuilt=curbuilt,
-            **classify_single_args,
-            num_threads=num_threads,
+            ref_prebuilt = curbuilt,
+            **classify_args_all[i],
+            num_threads = num_threads,
         )
 
-        all_built.append(curbuilt)
+        res.set_metadata({ "used": curbuilt.get_subset(unified), "markers": curbuilt.get_markers(unified) }, in_place = True)
+        all_built.append(prepare_for_train_integrated(curbuilt))
         all_results.append(res)
 
+    # Performing the integrated annotation.
     ibuilt = train_integrated(
-        test_features=test_features,
-        ref_prebuilt=all_built,
+        biocutils.NamedList(all_built, ref_names),
         **train_integrated_args,
-        num_threads=num_threads,
+        num_threads = num_threads,
     )
 
     ires = classify_integrated(
-        test_data=test_data,
-        results=all_results,
-        integrated_prebuilt=ibuilt,
+        test_data,
+        biocutils.NamedList([x.get_column("best") for x in all_results], ref_names),
+        integrated_prebuilt = ibuilt,
         **classify_integrated_args,
-        num_threads=num_threads,
+        num_threads = num_threads,
     )
 
-    return biocutils.NamedList.from_dict({
-        "single": biocutils.NamedList(all_results, ref_names), 
-        "integrated": ires
-    })
+    imarkers = {}
+    for i, r in enumerate(ibuilt.get_reference_names()):
+        imarkers[r] = ibuilt.get_markers(i, unified)
+    ires.set_metadata({ "used": ibuilt.get_subset(unified), "markers": imarkers }, in_place = True)
+
+    return biocframe.BiocFrame({ "single": biocframe.BiocFrame(all_results, column_names = ref_names), "integrated": ires })

@@ -83,25 +83,33 @@ def classify_integrated(
         >>> 
         >>> cd2 = ref2.get_column_data()
         >>> label2 = [l.lower() for l in cd2["label"]] # converting to lower-case for some variety.
-        >>> cd2.set_column("label", label2, in_place=True)
-        >>> ref2.set_column_data(cd2, in_place=True)
+        >>> cd2.set_column("label", label2, in_place = True)
+        >>> ref2.set_column_data(cd2, in_place = True)
         >>> 
         >>> import scranpy
         >>> ref1 = scranpy.normalize_rna_counts_se(ref1)
         >>> ref2 = scranpy.normalize_rna_counts_se(ref2)
-        >>> 
-        >>> # Performing classification within each reference.
         >>> test = singler.mock_test_data(ref)
         >>> 
-        >>> built1 = singler.train_single(ref1, ref1.get_column_data()["label"])
-        >>> res1 = singler.classify_single(test, built1)
-        >>> built2 = singler.train_single(ref2, ref2.get_column_data()["label"])
-        >>> res2 = singler.classify_single(test, built2)
+        >>> # Performing classification within each reference.
+        >>> built1 = singler.train_single(ref1.get_assay("logcounts"), ref1.get_column_data()["label"])
+        >>> built2 = singler.train_single(ref2.get_assay("logcounts"), ref2.get_column_data()["label"])
+        >>> 
+        >>> res1 = singler.classify_single(test.get_assay("counts"), built1)
+        >>> res2 = singler.classify_single(test.get_assay("counts"), built2)
         >>> 
         >>> # Combining results across references.
-        >>> in_built = singler.train_integrated({ "first": built1, "second": built2 })
-        >>> single_results = { "first": res1.get_column("best"), "second": res2.get_column("best") }
-        >>> in_res = singler.classify_integrated(test, single_results, in_built)
+        >>> references = {
+        >>>     "first": singler.prepare_for_train_integrated(built1),
+        >>>     "second": singler.prepare_for_train_integrated(built2)
+        >>> }
+        >>> in_built = singler.train_integrated(references)
+        >>> 
+        >>> single_results = {
+        >>>     "first": res1.get_column("best"),
+        >>>     "second": res2.get_column("best")
+        >>> }
+        >>> in_res = singler.classify_integrated(test.get_assay("counts"), single_results, in_built)
         >>> print(in_res)
     """
 
@@ -109,9 +117,9 @@ def classify_integrated(
 
     if not isinstance(results, dict):
         if isinstance(results, biocutils.NamedList):
-            results = results.to_dict()
+            results = results.as_dict()
         else:
-            raise ValueError("'references' should be a dictionary where the reference names are keys")
+            raise ValueError("'results' should be a dictionary where the reference names are keys")
 
     all_refs = integrated_prebuilt.get_reference_names()
     collated = []

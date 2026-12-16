@@ -17,7 +17,6 @@ def get_classic_markers(
     assay_type: Union[str, int] = "logcounts",
     check_missing: bool = True,
     num_markers: Optional[int] = None,
-    report_index: bool = False,
     num_threads: int = 1,
 ) -> dict[Any, dict[Any, list]]:
     """
@@ -29,14 +28,12 @@ def get_classic_markers(
             A matrix-like object containing the log-normalized expression values of a reference dataset.
             Each column is a reference profile and each row is a feature.
 
-            Alternatively, this can be a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment` containing a matrix-like object in one of its assays.
-
         ref_labels:
             Sequence of label assignments corresponding to the columns of ``ref_data``.
 
         ref_features:
             Sequence of feature identifiers corresponding to the rows of ``ref_data``.
-            This may be ``None`` if ``ref_data`` is a ``SummarizedExperiment``, in which case it will default to the row names of ``ref_data``.
+            This may also be ``None``, in which case the markers are returned as row indices.
 
         block:
             Sequence of block assignments corresponding to the columns of ``ref_data``.
@@ -54,16 +51,14 @@ def get_classic_markers(
             Number of differentially expressed genes to use as markers for each pairwise comparison between labels.
             If ``None``, an appropriate number of genes is automatically determined.
 
-        report_index:
-            Whether to report markers as row indices into ``ref_data``.
-            If ``False``, markers are instead identified based on ``ref_features``.
-
         num_threads:
             Number of threads to use for the calculations.
 
     Returns:
         A dictionary of dictionary of lists containing the markers for each pairwise comparison between labels,
         i.e., ``markers[a][b]`` contains the upregulated markers for label ``a`` over label ``b``.
+        If ``ref_features`` is supplied, markers are reported in terms of feature identifiers;
+        otherwise, markers are instead reported as row indices into ``ref_data``.
 
     Examples:
         >>> import singler
@@ -96,20 +91,18 @@ def get_classic_markers(
         num_threads
     )
 
-    if not report_index and ref_features is None:
-        raise ValueError("'ref_features' must be provided if 'report_index = False'")
     markers = {}
     for i, x in enumerate(unique_labels):
         current = {}
         for j, y in enumerate(unique_labels):
             curraw = raw_markers[i][j]
-            if report_index:
+            if ref_features is None:
                 if retained is None:
                     current[y] = curraw
                 else:
                     current[y] = biocutils.subset(retained, curraw)
             else:
-                current[y] = biocutils.StringList(ref_features[k] for k in curraw)
+                current[y] = biocutils.subset(ref_features, curraw)
         markers[x] = current
 
     return markers

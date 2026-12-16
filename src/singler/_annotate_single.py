@@ -17,7 +17,7 @@ def annotate_single(
     test_features: Optional[Sequence] = None,
     ref_features: Optional[Sequence] = None,
     test_assay_type: Union[str, int] = 0,
-    ref_assay_type: Union[str, int] = 0,
+    ref_assay_type: Union[str, int] = "logcounts",
     test_check_missing: bool = False,
     ref_check_missing: bool = True,
     restrict_features: Optional[Sequence] = None,
@@ -37,7 +37,7 @@ def annotate_single(
 
         ref_data:
             A matrix-like object representing the reference dataset, where rows are features and columns are samples.
-            Entries should be expression values, usually log-transformed (see comments for the ``ref`` argument in :py:func:`~singler.train_single`).
+            Entries should be expression values, usually log-transformed (see comments for the ``ref_data`` argument in :py:func:`~singler.train_single`).
 
             Alternatively, a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment` containing such a matrix in one of its assays.
 
@@ -58,10 +58,10 @@ def annotate_single(
         ref_assay_type:
             Assay containing the expression matrix, if ``ref_data`` is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.
 
-        test_assay_type:
+        test_check_missing:
             Whether to remove rows with missing values from the test dataset.
 
-        ref_assay_type:
+        ref_check_missing:
             Whether to remove rows with missing values from the reference dataset.
 
         restrict_features:
@@ -111,16 +111,14 @@ def annotate_single(
 
     test_keep = biocutils.match(unified, test_features)
     test_data = delayedarray.DelayedArray(test_data)[test_keep,:]
-    test_features = biocutils.subset(test_features, test_keep)
 
     ref_keep = biocutils.match(unified, ref_features)
     ref_data = delayedarray.DelayedArray(ref_data)[ref_keep,:]
-    ref_features = biocutils.subset(ref_features, ref_keep)
 
     # Finally doing the classification.
-    built = train_single(ref_data, ref_labels, ref_features, **train_args, num_threads = num_threads)
+    built = train_single(ref_data, ref_labels, **train_args, num_threads = num_threads)
     output = classify_single(test_data, ref_prebuilt = built, **classify_args, num_threads=num_threads)
 
     # Adding some more details.
-    output = output.set_metadata({ "used": built.get_subset(), "markers": built.get_markers() })
+    output.set_metadata({ "used": built.get_subset(unified), "markers": built.get_markers(unified) }, in_place=True)
     return output

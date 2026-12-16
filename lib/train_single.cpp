@@ -15,6 +15,7 @@ std::uintptr_t train_single(
     std::uintptr_t ref_ptr,
     pybind11::array labels,
     pybind11::list markers,
+    bool check_markers,
     int nthreads
 ) {
     const auto& ref = mattress::cast(ref_ptr)->ptr;
@@ -23,7 +24,8 @@ std::uintptr_t train_single(
     singlepp::TrainSingleOptions opts;
     opts.num_threads = nthreads;
 
-    auto NC = ref->ncol();
+    const auto NR = ref->ncol();
+    const auto NC = ref->ncol();
     if (!sanisizer::is_equal(labels.size(), NC)) {
         throw std::runtime_error("length of 'labels' is equal to the number of columns of 'ref'");
     }
@@ -31,15 +33,25 @@ std::uintptr_t train_single(
     // Setting up the markers.
     const auto ngroups = markers.size();
     auto markers2 = sanisizer::create<singlepp::Markers<mattress::MatrixIndex> >(ngroups);
-    for (I<decltype(ngroups)> m = 0; m < ngroups; ++m) {
-        auto curmarkers = markers[m].cast<pybind11::list>();
-        auto& curmarkers2 = markers2[m];
+    for (I<decltype(ngroups)> g1 = 0; g1 < ngroups; ++g1) {
+        auto curmarkers = markers[g1].cast<pybind11::list>();
+        auto& curmarkers2 = markers2[g1];
         const auto inner_ngroups = curmarkers.size();
         curmarkers2.reserve(inner_ngroups);
-        for (I<decltype(inner_ngroups)> n = 0; n < inner_ngroups; ++n) {
-            auto seq = curmarkers[n].cast<pybind11::array>();
+
+        for (I<decltype(inner_ngroups)> g2 = 0; g2 < inner_ngroups; ++g2) {
+            auto seq = curmarkers[g2].cast<pybind11::array>();
             auto sptr = check_numpy_array<mattress::MatrixIndex>(seq);
-            curmarkers2.emplace_back(sptr, sptr + seq.size());
+            const auto nmarkers = seq.size();
+            curmarkers2.emplace_back(sptr, sptr + nmarkers);
+
+            if (check_markers) {
+                for (I<decltype(nmarkers)> m = 0; m < nmarkers; ++m) {
+                    if (sptr[m] >= NC) {
+                        throw std::runtime_error("out-of-range marker for group " + std::to_string(g1) + " over group " + std::to_string(g2));
+                    }
+                }
+            } 
         }
     }
 
