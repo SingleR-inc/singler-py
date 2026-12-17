@@ -100,8 +100,8 @@ def annotate_single(
     ref_data, ref_features = _ut._extract_from_se(ref_data, ref_features, ref_assay_type)
     test_data, test_features = _ut._extract_from_se(test_data, test_features, test_assay_type)
 
-    ref_data, ref_features, _ = _ut._clean_matrix(ref_data, ref_features, check_missing = ref_check_missing, num_threads = num_threads)
-    test_data, test_features, _ = _ut._clean_matrix(test_data, test_features, check_missing = test_check_missing, num_threads = num_threads)
+    ref_data, ref_features, r = _ut._clean_matrix(ref_data, ref_features, check_missing = ref_check_missing, num_threads = num_threads)
+    test_data, test_features, f = _ut._clean_matrix(test_data, test_features, check_missing = test_check_missing, num_threads = num_threads)
 
     # Only keeping genes in the intersection.
     to_unify = [test_features, ref_features]
