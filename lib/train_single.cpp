@@ -24,7 +24,7 @@ std::uintptr_t train_single(
     singlepp::TrainSingleOptions opts;
     opts.num_threads = nthreads;
 
-    const auto NR = ref->ncol();
+    const auto NR = ref->nrow();
     const auto NC = ref->ncol();
     if (!sanisizer::is_equal(labels.size(), NC)) {
         throw std::runtime_error("length of 'labels' is equal to the number of columns of 'ref'");
@@ -47,7 +47,7 @@ std::uintptr_t train_single(
 
             if (check_markers) {
                 for (I<decltype(nmarkers)> m = 0; m < nmarkers; ++m) {
-                    if (sptr[m] >= NC) {
+                    if (sptr[m] >= NR) {
                         throw std::runtime_error("out-of-range marker for group " + std::to_string(g1) + " over group " + std::to_string(g2));
                     }
                 }
@@ -64,6 +64,11 @@ std::uintptr_t train_single(
     );
 
     return reinterpret_cast<std::uintptr_t>(static_cast<void*>(new decltype(built)(std::move(built))));
+}
+
+auto num_features_for_single_reference(std::uintptr_t ptr) {
+    const auto& built = *static_cast<TrainedSingle*>(reinterpret_cast<void*>(ptr));
+    return built.num_genes();
 }
 
 pybind11::array fetch_subset_from_single_reference(std::uintptr_t ptr) {
@@ -106,6 +111,7 @@ void free_single_reference(std::uintptr_t ptr) {
 
 void init_train_single(pybind11::module& m) {
     m.def("train_single", &train_single);
+    m.def("num_features_for_single_reference", &num_features_for_single_reference);
     m.def("fetch_subset_from_single_reference", &fetch_subset_from_single_reference);
     m.def("fetch_markers_from_single_reference", &fetch_markers_from_single_reference);
     m.def("free_single_reference", &free_single_reference);
