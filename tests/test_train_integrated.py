@@ -16,6 +16,7 @@ def test_train_integrated():
         "second": singler.prepare_for_train_integrated(built2)
     })
 
+    assert integrated.get_num_features() == 8000
     assert integrated.get_labels(0) == ["A", "B", "C", "D", "E"]
     assert integrated.get_labels("first") == integrated.get_labels(0) 
     assert integrated.get_labels(1) == ["x", "y", "z"]

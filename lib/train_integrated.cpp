@@ -52,6 +52,11 @@ std::uintptr_t train_integrated(
     return reinterpret_cast<std::uintptr_t>(static_cast<void*>(new TrainedIntegrated(std::move(finished))));
 }
 
+auto num_features_for_integrated_reference(std::uintptr_t ptr) {
+    const auto& built = *static_cast<TrainedIntegrated*>(reinterpret_cast<void*>(ptr));
+    return built.num_genes();
+}
+
 pybind11::array fetch_subset_from_integrated_reference(std::uintptr_t ptr) {
     const auto& built = *static_cast<TrainedIntegrated*>(reinterpret_cast<void*>(ptr));
     const auto& sub = built.subset();
@@ -120,6 +125,7 @@ pybind11::list consolidate_markers_from_single_reference(std::uintptr_t ptr, std
 
 void init_train_integrated(pybind11::module& m) {
     m.def("train_integrated", &train_integrated);
+    m.def("num_features_for_integrated_reference", &num_features_for_integrated_reference);
     m.def("fetch_subset_from_integrated_reference", &fetch_subset_from_integrated_reference);
     m.def("fetch_markers_from_integrated_reference", &fetch_markers_from_integrated_reference);
     m.def("free_integrated_reference", &free_integrated_reference);
