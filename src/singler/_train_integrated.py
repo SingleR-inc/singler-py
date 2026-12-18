@@ -121,9 +121,12 @@ def prepare_for_train_integrated(
             This is done by merging the upregulated markers from each pairwise comparison involving a given label.
 
         top_markers:
-            Number of top markers to use from each pairwise comparison between labels when constructing ``markers`` from ``ref_built.get_markers()``.
-            This assumes that the markers for each pairwise comparison are sorted in order of decreasing importance.
-            If ``None``, all available markers are used.
+            Number of top markers to use from each pairwise comparison between labels when constructing the label-specific markers from ``ref_built``.
+            Specifically, the marker set for label ``a`` is constructed from the union of top markers from each pairwise comparison in ``ref_built.get_markers()[a]``.
+
+            We only use the top markers to reduce the size of the union and speed up the various calculations in :py:func:`~singler.classify_integrated`.
+            This strategy assumes that the pairwise markers are sorted in order of decreasing importance, see the description for ``markers`` in :py:func:`~singler.train_single`.
+            If ``top_markers = None``, all available markers are used.
 
             Ignored if ``markers`` is supplied.
             

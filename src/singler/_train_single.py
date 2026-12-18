@@ -113,7 +113,11 @@ def train_single(
             Dictionary of dictionaries of sequences containing upregulated markers for each pairwise comparison between labels. 
             Specifically, ``markers[a][b]`` should be a sequence of marker genes that are upregulated in ``a`` compared to ``b``.
             All labels in ``labels`` should have keys in the inner and outer dictionaries.
-            Each marker gene should be represented by an index to a row of ``ref_data``.
+
+            Each marker gene in the innermost sequence should be represented by an index to a row of ``ref_data``.
+            While not strictly required, it is recommended that marker genes are ordered by decreasing importance,
+            i.e., ``markers[a][b][0]`` should be the strongest marker gene that is upregulated in ``a`` compared to ``b`.
+            This ordering is used by :py:func:`~singler.train_integrated` to assemble a concise subset of markers for each label.
 
         marker_method:
             Method to identify markers from each pairwise comparisons between labels in ``ref_data``.
