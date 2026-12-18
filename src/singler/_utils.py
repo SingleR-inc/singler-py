@@ -68,3 +68,11 @@ def _clean_matrix(data, features, check_missing, num_threads):
     subdata = delayedarray.DelayedArray(data)[retain, :]
     subfeat = biocutils.subset(features, retain)
     return subdata, subfeat, retain
+
+
+def _to_dict(obj, objname, keyname):
+    if isinstance(obj, dict):
+        return obj
+    if isinstance(obj, biocutils.NamedList):
+        return obj.as_dict()
+    raise ValueError("'" + objname + "' should be a dictionary where the keys are " + keyname)

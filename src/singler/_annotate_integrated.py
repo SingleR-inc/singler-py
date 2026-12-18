@@ -3,6 +3,7 @@ from typing import Any, Optional, Sequence, Tuple, Union
 import biocutils
 import biocframe
 import delayedarray
+import numpy
 
 from ._train_single import train_single
 from ._train_integrated import train_integrated, prepare_for_train_integrated
@@ -43,10 +44,15 @@ def prepare_for_annotate_integrated(
         ref_check_missing:
             Whether to remove rows with missing values from the reference dataset.
 
-        train_args:
+        train_single_args:
             Further arguments to pass to :py:func:`~singler.train_single` for this reference.
 
-        classify_args:
+            If ``markers`` is provided, each marker should be represented by its feature identifier.
+            Each identifier should be present in the intersection of ``ref_features`` across all references and ``test_features`` in :py:func:`~annotate_single`.
+            The marker identifier will be internally converted instead of its row index before calling :py:func:`~singler.train_single`.
+            We accept an identifier instead of the row index directly as the latter may be different between the test and reference datasets. 
+
+        classify_single_args:
             Further arguments to pass to :py:func:`~singler.classify_single` for this reference.
 
     Return:
@@ -144,12 +150,7 @@ def annotate_integrated(
     test_data, test_features = _ut._extract_from_se(test_data, test_features, test_assay_type)
     test_data, test_features, _ = _ut._clean_matrix(test_data, test_features, check_missing = test_check_missing, num_threads = num_threads)
 
-    if not isinstance(references, dict):
-        if isinstance(references, biocutils.NamedList):
-            references = references.as_dict()
-        else:
-            raise ValueError("'references' should be a dictionary where the reference names are keys")
-
+    references = _ut._to_dict(references, "references", "reference names")
     ref_names = []
     ref_data_all = []
     ref_labels_all = []
@@ -178,14 +179,32 @@ def annotate_integrated(
 
     all_built = []
     all_results = []
+    matcher = None
     for i, ref_data in enumerate(ref_data_all):
         ref_keep = biocutils.match(unified, ref_features_all[i])
         subref = delayedarray.DelayedArray(ref_data)[ref_keep,:]
 
+        # Converting the markers from names to row indices.
+        train_args = train_args_all[i]
+        if "markers" in train_args:
+            old_markers = _ut._to_dict(train_args["markers"], "markers", "labels")
+            if matcher is None:
+                matcher = biocutils.MatchIndex(unified, dtype = numpy.uint32, fail_missing = True)
+            markers = {} 
+            for l1, v1 in old_markers.items():
+                submarkers = {}
+                v1 = _ut._to_dict(v1, "markers[\"" + l1 + "\"]", "labels")
+                for l2, v2 in v1.items():
+                    submarkers[l2] = matcher.match(v2)
+                markers[l1] = submarkers
+            train_args = train_args.copy()
+            train_args["markers"] = markers
+
+        # Performing the single classification.
         curbuilt = train_single(
             ref_data = subref,
             ref_labels = ref_labels_all[i],
-            **train_args_all[i],
+            **train_args,
             num_threads = num_threads
         )
 

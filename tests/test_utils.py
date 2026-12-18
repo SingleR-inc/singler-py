@@ -1,9 +1,9 @@
-from singler._utils import (
-    _stable_intersect,
-    _clean_matrix,
-)
+from singler._utils import  _stable_intersect, _clean_matrix, _to_dict
+
 import numpy
 import summarizedexperiment
+import pytest
+import biocutils
 
 
 def test_intersect():
@@ -44,3 +44,14 @@ def test_clean_matrix():
     assert feats == features[1:]
     assert (out2[:, 4] == out[1:, 4]).all()
     assert list(keep) == list(range(1, 20))
+
+
+def test_to_dict():
+    a = { "a": 2 }
+    assert _to_dict(a, "foo", "bars") == a
+
+    b = biocutils.NamedList([2], ["a"])
+    assert _to_dict(b, "foo", "bars") == a
+
+    with pytest.raises(match="foo"):
+        assert _to_dict([], "foo", "bar")

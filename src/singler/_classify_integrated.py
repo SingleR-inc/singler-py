@@ -112,12 +112,6 @@ def classify_integrated(
 
     test_data, _ = _ut._extract_from_se(test_data, None, assay_type, fail_unnamed = False)
 
-    if not isinstance(results, dict):
-        if isinstance(results, biocutils.NamedList):
-            results = results.as_dict()
-        else:
-            raise ValueError("'results' should be a dictionary where the reference names are keys")
-
     all_refs = integrated_prebuilt.get_reference_names()
     collated = []
     results_as_list = []

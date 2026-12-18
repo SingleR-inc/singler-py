@@ -3,6 +3,8 @@ import numpy
 import biocutils
 import summarizedexperiment
 
+from utils import mock_pairwise_markers
+
 
 def test_annotate_integrated_sanity():
     numpy.random.seed(6969) # ensure we don't get surprised by different results.
@@ -38,14 +40,15 @@ def test_annotate_integrated_sanity():
     assert integrated_results.column("best_reference") == ["FOO", "BAR"] * 10
 
     # Testing with some intersections.
+    tkeep = list(range(0, ref1.shape[0], 5))
     rkeep1 = list(range(0, ref1.shape[0], 2))
     rkeep2 = list(range(0, ref2.shape[0], 3))
     all_res2 = singler.annotate_integrated(
-        test,
-        test_features = all_features,
+        test[tkeep,:],
+        test_features = biocutils.subset(all_features, tkeep),
         references = {
-            "FOO": singler.prepare_for_annotate_integrated(ref1, labels1, ref_features = all_features),
-            "BAR": singler.prepare_for_annotate_integrated(ref2, labels2, ref_features = all_features)
+            "FOO": singler.prepare_for_annotate_integrated(ref1[rkeep1,:], labels1, ref_features = biocutils.subset(all_features, rkeep1)),
+            "BAR": singler.prepare_for_annotate_integrated(ref2[rkeep2,:], labels2, ref_features = biocutils.subset(all_features, rkeep2))
         }
     )
     integrated_results2 = all_res2["integrated"]
@@ -197,6 +200,53 @@ def test_annotate_integrated_missing():
     })
     ires = singler.classify_integrated(
         subtest, 
+        {
+            "foo": res1.get_column("best"),
+            "bar": res2.get_column("best")
+        },
+        itrained
+    )
+
+    assert res.get_column("integrated").get_column("best_reference") == ires.get_column("best_reference")
+    assert res.get_column("integrated").get_column("best_label") == ires.get_column("best_label")
+    assert (res.get_column("integrated").get_column("delta") == ires.get_column("delta")).all()
+
+
+def test_annotate_integrated_markers():
+    all_features = [str(i) for i in range(10000)]
+
+    ref1 = numpy.random.rand(10000, 10)
+    labels1 = ["A", "B", "C", "D", "E", "E", "D", "C", "B", "A"]
+    ref2 = numpy.random.rand(10000, 6)
+    labels2 = ["z", "y", "x", "z", "y", "z"]
+    test = numpy.random.rand(10000, 50)
+
+    markers1, named_markers1 = mock_pairwise_markers(sorted(set(labels1)), ref1.shape[0], 30, all_features)
+    markers2, named_markers2 = mock_pairwise_markers(sorted(set(labels2)), ref2.shape[0], 20, all_features)
+
+    res = singler.annotate_integrated(
+        test,
+        test_features = all_features,
+        references = {
+            "foo": singler.prepare_for_annotate_integrated(ref1, labels1, ref_features = all_features, train_single_args = { "markers": named_markers1 }),
+            "bar": singler.prepare_for_annotate_integrated(ref2, labels2, ref_features = all_features, train_single_args = { "markers": named_markers2 })
+        },
+        test_check_missing = True
+    )
+
+    # Computing everything from scratch.
+    trained1 = singler.train_single(ref1, labels1, markers = markers1)
+    trained2 = singler.train_single(ref2, labels2, markers = markers2)
+
+    res1 = singler.classify_single(test, trained1)
+    res2 = singler.classify_single(test, trained2)
+
+    itrained = singler.train_integrated({
+        "foo": singler.prepare_for_train_integrated(trained1),
+        "bar": singler.prepare_for_train_integrated(trained2),
+    })
+    ires = singler.classify_integrated(
+        test, 
         {
             "foo": res1.get_column("best"),
             "bar": res2.get_column("best")

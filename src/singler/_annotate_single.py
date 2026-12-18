@@ -4,6 +4,7 @@ import biocframe
 import biocutils
 import summarizedexperiment
 import delayedarray
+import numpy
 
 from ._train_single import train_single 
 from ._classify_single import classify_single
@@ -20,6 +21,7 @@ def annotate_single(
     ref_assay_type: Union[str, int] = "logcounts",
     test_check_missing: bool = False,
     ref_check_missing: bool = True,
+    markers: Optional[dict | biocutils.NamedList] = None,
     restrict_features: Optional[Sequence] = None,
     train_args: dict = {},
     classify_args: dict = {},
@@ -71,6 +73,11 @@ def annotate_single(
         train_args:
             Further arguments to pass to :py:func:`~singler.train_single`.
 
+            If ``markers`` is provided, each marker should be represented by its feature identifier.
+            Each identifier should be present in the intersection of ``ref_features`` and ``test_features``.
+            The marker identifier will be internally converted to its row index before calling :py:func:`~singler.train_single`.
+            We accept an identifier instead of the row index directly as the latter may be different between the test and reference datasets. 
+
         classify_args:
             Further arguments to pass to :py:func:`~singler.classify_single`.
 
@@ -115,10 +122,22 @@ def annotate_single(
     ref_keep = biocutils.match(unified, ref_features)
     ref_data = delayedarray.DelayedArray(ref_data)[ref_keep,:]
 
+    # Editing the markers.
+    if "markers" in train_args:
+        old_markers = _ut._to_dict(train_args["markers"], "markers", "labels")
+        matcher = biocutils.MatchIndex(unified, dtype = numpy.uint32, fail_missing = True)
+        markers = {} 
+        for l1, v1 in old_markers.items():
+            current = {}
+            v1 = _ut._to_dict(v1, "markers[\"" + l1 + "\"]", "labels")
+            for l2, v2 in v1.items():
+                current[l2] = matcher.match(v2)
+            markers[l1] = current
+        train_args = train_args.copy()
+        train_args["markers"] = markers
+
     # Finally doing the classification.
     built = train_single(ref_data, ref_labels, **train_args, num_threads = num_threads)
     output = classify_single(test_data, ref_prebuilt = built, **classify_args, num_threads=num_threads)
-
-    # Adding some more details.
     output.set_metadata({ "used": built.get_subset(unified), "markers": built.get_markers(unified) }, in_place=True)
     return output

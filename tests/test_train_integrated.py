@@ -23,6 +23,7 @@ def test_train_integrated():
     assert integrated.get_labels("second") == integrated.get_labels(1) 
     assert integrated.get_reference_names() == ["first", "second"]
 
+    # Checking the markers and the subset.
     per_labels = {}
     subs = integrated.get_subset()
     markers1 = integrated.get_markers(0)

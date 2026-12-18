@@ -7,6 +7,7 @@ import mattress
 
 from ._train_single import TrainedSingleReference
 from . import _lib_singler as _lib
+from . import _utils as _ut
 
 
 class TrainedIntegratedReferences:
@@ -220,12 +221,7 @@ def train_integrated(
         >>> in_built.get_markers("second")
     """
 
-    if not isinstance(references, dict):
-        if isinstance(references, biocutils.NamedList):
-            references = references.as_dict()
-        else:
-            raise ValueError("'references' should be a dictionary where the reference names are keys")
-
+    references = _ut._to_dict(references, "references", "reference names")
     ref_data = [] 
     ref_num_features = None
     ref_unique_labels = []

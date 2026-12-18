@@ -3,6 +3,8 @@ import numpy
 import biocutils
 import summarizedexperiment
 
+from utils import mock_pairwise_markers
+
 
 def test_annotate_single_sanity():
     numpy.random.seed(123456) # ensure we don't get surprised by different results.
@@ -157,6 +159,32 @@ def test_annotate_single_intersect_restricted():
     assert output.column("best") == expected.column("best")
     assert (output.column("delta") == expected.column("delta")).all()
     assert (output.column("scores").column("E") == expected.column("scores").column("E")).all()
+
+
+def test_annotate_single_intersect_markers():
+    ref = numpy.random.rand(10000, 10)
+    ref_labels = ["A", "A", "B", "B", "C", "C", "D", "D", "E", "E"]
+    test = numpy.random.rand(10000, 50)
+    feature_names = [str(i) for i in range(10000)]
+
+    markers, named_markers = mock_pairwise_markers(sorted(set(ref_labels)), ref.shape[0], 10, feature_names)
+
+    output = singler.annotate_single(
+        test,
+        test_features = feature_names,
+        ref_data = ref,
+        ref_features = feature_names,
+        ref_labels = ref_labels,
+        train_args = { "markers": named_markers }
+    )
+
+    built = singler.train_single(ref, ref_labels = ref_labels, markers = markers)
+    expected = singler.classify_single(test, built)
+
+    assert output.column("best") == expected.column("best")
+    assert (output.column("delta") == expected.column("delta")).all()
+    assert (output.column("scores").column("E") == expected.column("scores").column("E")).all()
+    assert named_markers == built.get_markers(feature_names)
 
 
 def test_annotate_single_intersect_se():
