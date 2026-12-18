@@ -59,7 +59,7 @@ def prepare_for_annotate_integrated(
 
 def annotate_integrated(
     test_data: Any,
-    references: Sequence,
+    references: dict | biocutils.NamedList,
     test_features: Optional[Sequence] = None,
     test_assay_type: Union[str, int] = 0,
     test_check_missing: bool = False,
@@ -82,6 +82,9 @@ def annotate_integrated(
         references:
             Dictionary where the keys are the names of the references and the values are tuples of reference-specific information.
             Each tuple should be constructed by :py:func:`~prepare_for_annotate_integrated`.
+
+            Alternatively, a named :py:class:`~biocutils.NamedList` may be provided.
+            Each entry should be a reference-specific tuple while each name should be that of the reference.
 
         test_features:
             Sequence of length equal to the number of rows in ``test_data``, containing the feature identifier for each row.

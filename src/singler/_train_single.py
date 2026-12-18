@@ -47,7 +47,8 @@ class TrainedSingleReference:
 
         Returns:
             Union of all markers from all pairwise comparisons between labels.
-            If ``features`` is supplied, this is a list of feature identifiers, otherwise it is an array of sorted and unique row indices into the reference dataset.
+            If ``features`` is supplied, this is a list of feature identifiers.
+            Otherwise, it is an array of sorted and unique row indices into the reference dataset.
         """
         sub = _lib.fetch_subset_from_single_reference(self._ptr)
         if features is not None:
@@ -69,7 +70,7 @@ class TrainedSingleReference:
 
         Returns:
             Dictionary of markers for each pairwise comparison between labels.
-            Specifically, ``markers[a][b]`` should contain markers that are upregulated in ``a`` compared to ``b``.
+            Specifically, ``markers[a][b]`` will contain markers that are upregulated in ``a`` compared to ``b``.
             If ``features`` is supplied, markers are represented by feature identifiers, otherwise they are represented by row indices into the reference dataset.
         """
         raw = _lib.fetch_markers_from_single_reference(self._ptr)
@@ -88,7 +89,7 @@ class TrainedSingleReference:
 def train_single(
     ref_data: Any,
     ref_labels: Sequence,
-    markers: Optional[dict] = None,
+    markers: Optional[dict | biocutils.NamedList] = None,
     marker_method: Literal["classic", "auc", "cohens_d"] = "classic",
     num_markers: Optional[int] = None,
     marker_args: dict = {},
@@ -116,8 +117,11 @@ def train_single(
 
             Each marker gene in the innermost sequence should be represented by an index to a row of ``ref_data``.
             While not strictly required, it is recommended that marker genes are ordered by decreasing importance,
-            i.e., ``markers[a][b][0]`` should be the strongest marker gene that is upregulated in ``a`` compared to ``b`.
+            i.e., ``markers[a][b][0]`` should be the strongest marker gene that is upregulated in ``a`` compared to ``b``.
             This ordering is used by :py:func:`~singler.train_integrated` to assemble a concise subset of markers for each label.
+
+            Alternatively, a named :py:class:`~biocutils.NamedList` may be used in place of any dictionary.
+            Each label should be present in the names of the ``NamedList``. 
 
         marker_method:
             Method to identify markers from each pairwise comparisons between labels in ``ref_data``.

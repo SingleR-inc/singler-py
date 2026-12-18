@@ -15,11 +15,6 @@ import shutil
 
 __location__ = os.path.dirname(__file__)
 
-# If extensions (or modules to document with autodoc) are in another directory,
-# add these directories to sys.path here. If the directory is relative to the
-# documentation root, use os.path.abspath to make it absolute, like shown here.
-sys.path.insert(0, os.path.join(__location__, "../src"))
-
 # -- Run sphinx-apidoc -------------------------------------------------------
 # This hack is necessary since RTD does not issue `sphinx-apidoc` before running
 # `sphinx-build -b html . _build/html`. See Issue:
@@ -105,9 +100,17 @@ source_suffix = [".rst", ".md"]
 # The master toctree document.
 master_doc = "index"
 
+
 # General information about the project.
 project = "singler"
-copyright = "2023, Aaron Lun"
+
+import tomllib
+with open("AUTHORS.md", "w") as handle, open("../pyproject.toml", "rb") as py:
+    payload = tomllib.load(py)
+    handle.write("# Contributors\n\n")
+    for aut in payload["project"]["authors"]:
+        handle.write("* " + aut["name"] + " [" + aut["email"] + "](mailto:" + aut["email"] + ")\n")
+    handle.write("\n")
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -168,7 +171,7 @@ pygments_style = "sphinx"
 todo_emit_warnings = True
 
 autodoc_default_options = {
-    'special-members': True,
+    'special-members': False,
     'undoc-members': False,
     'exclude-members': '__weakref__, __dict__, __str__, __module__, __init__, __del__'
 }

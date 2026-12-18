@@ -2,8 +2,8 @@ name: Build documentation
 
 on:
   push:
-    tags:
-      - "*"
+    branches:
+      - master
 
 jobs:
   build_docs:
@@ -11,28 +11,34 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Find supported Python
+        uses: BiocPy/find-supported-python@v1
+        id: find-version
 
       - name: Set up python
         uses: actions/setup-python@v6
         with:
-          python-version: 3.14
+          python-version: ${{ steps.find-version.outputs.version }}
           cache: 'pip'
 
-      - name: Get latest CMake
-        uses: lukka/get-cmake@latest
+      - name: Install dependencies
+        run: |
+            python3 -m pip install .[sc]
+            python3 -m pip install -r docs/requirements.txt
 
       - name: Build docs
-        run: |
-          touch src/singler/_lib_singler.py
-          pip install tox
-          tox -e docs
+        run: python3 -m sphinx -b html docs docs/_build/html
 
       - name: Edit CSS
         run: |
           CSSPATH=./docs/_build/html/_static/styles/furo.css
           cat ${CSSPATH} | sed "s/ol,ul{\\([^}]*\\);padding-left:1\\.2rem}/ol,ul{\\1}/" > tmp.css
           mv tmp.css ${CSSPATH}
+
+      - name: Disable jekyll
+        run: touch ./docs/_build/html/.nojekyll
 
       - name: GH Pages Deployment
         uses: JamesIves/github-pages-deploy-action@v4
