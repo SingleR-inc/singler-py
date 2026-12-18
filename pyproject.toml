@@ -23,9 +23,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+sc = [
+    "scranpy"
+]
 all = [
+    "singler[sc]",
     "celldex",
-    "scranpy",
     "scipy",
     "scrnaseq"
 ]

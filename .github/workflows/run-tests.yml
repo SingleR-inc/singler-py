@@ -60,7 +60,7 @@ jobs:
       - name: Install the package
         if: ${{ matrix.python-version == 'latest' }} # no h5py support for 3.15 yet, so we'll just skip this.
         run: |
-            python3 -m pip install --group test .
+            python3 -m pip install --group test .[sc]
 
       - name: Extract examples from docstrings
         run: |
