@@ -1,6 +1,5 @@
 import singler
 import numpy
-import knncolle
 
 
 def test_classify_single_simple():
