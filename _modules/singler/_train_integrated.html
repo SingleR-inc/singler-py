@@ -242,6 +242,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._train_single</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainedSingleReference</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_lib_singler</span> <span class="k">as</span> <span class="n">_lib</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_utils</span> <span class="k">as</span> <span class="n">_ut</span>
 
 
 <div class="viewcode-block" id="TrainedIntegratedReferences">
@@ -478,12 +479,7 @@
 <span class="sd">        &gt;&gt;&gt; in_built.get_markers("second")</span>
 <span class="sd">    """</span>
 
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">references</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">references</span><span class="p">,</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">NamedList</span><span class="p">):</span>
-            <span class="n">references</span> <span class="o">=</span> <span class="n">references</span><span class="o">.</span><span class="n">as_dict</span><span class="p">()</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"'references' should be a dictionary where the reference names are keys"</span><span class="p">)</span>
-
+    <span class="n">references</span> <span class="o">=</span> <span class="n">_ut</span><span class="o">.</span><span class="n">_to_dict</span><span class="p">(</span><span class="n">references</span><span class="p">,</span> <span class="s2">"references"</span><span class="p">,</span> <span class="s2">"reference names"</span><span class="p">)</span>
     <span class="n">ref_data</span> <span class="o">=</span> <span class="p">[]</span> 
     <span class="n">ref_num_features</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">ref_unique_labels</span> <span class="o">=</span> <span class="p">[]</span>

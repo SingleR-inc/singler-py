@@ -239,6 +239,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">biocutils</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">summarizedexperiment</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">delayedarray</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._train_single</span><span class="w"> </span><span class="kn">import</span> <span class="n">train_single</span> 
 <span class="kn">from</span><span class="w"> </span><span class="nn">._classify_single</span><span class="w"> </span><span class="kn">import</span> <span class="n">classify_single</span>
@@ -257,6 +258,7 @@
     <span class="n">ref_assay_type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"logcounts"</span><span class="p">,</span>
     <span class="n">test_check_missing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">ref_check_missing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">markers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span> <span class="o">|</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">NamedList</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">restrict_features</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">train_args</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{},</span>
     <span class="n">classify_args</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{},</span>
@@ -308,6 +310,11 @@
 <span class="sd">        train_args:</span>
 <span class="sd">            Further arguments to pass to :py:func:`~singler.train_single`.</span>
 
+<span class="sd">            If ``markers`` is provided, each marker should be represented by its feature identifier.</span>
+<span class="sd">            Each identifier should be present in the intersection of ``ref_features`` and ``test_features``.</span>
+<span class="sd">            The marker identifier will be internally converted to its row index before calling :py:func:`~singler.train_single`.</span>
+<span class="sd">            We accept an identifier instead of the row index directly as the latter may be different between the test and reference datasets. </span>
+
 <span class="sd">        classify_args:</span>
 <span class="sd">            Further arguments to pass to :py:func:`~singler.classify_single`.</span>
 
@@ -352,11 +359,23 @@
     <span class="n">ref_keep</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">unified</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">)</span>
     <span class="n">ref_data</span> <span class="o">=</span> <span class="n">delayedarray</span><span class="o">.</span><span class="n">DelayedArray</span><span class="p">(</span><span class="n">ref_data</span><span class="p">)[</span><span class="n">ref_keep</span><span class="p">,:]</span>
 
+    <span class="c1"># Editing the markers.</span>
+    <span class="k">if</span> <span class="s2">"markers"</span> <span class="ow">in</span> <span class="n">train_args</span><span class="p">:</span>
+        <span class="n">old_markers</span> <span class="o">=</span> <span class="n">_ut</span><span class="o">.</span><span class="n">_to_dict</span><span class="p">(</span><span class="n">train_args</span><span class="p">[</span><span class="s2">"markers"</span><span class="p">],</span> <span class="s2">"markers"</span><span class="p">,</span> <span class="s2">"labels"</span><span class="p">)</span>
+        <span class="n">matcher</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">MatchIndex</span><span class="p">(</span><span class="n">unified</span><span class="p">,</span> <span class="n">dtype</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">,</span> <span class="n">fail_missing</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="n">markers</span> <span class="o">=</span> <span class="p">{}</span> 
+        <span class="k">for</span> <span class="n">l1</span><span class="p">,</span> <span class="n">v1</span> <span class="ow">in</span> <span class="n">old_markers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">v1</span> <span class="o">=</span> <span class="n">_ut</span><span class="o">.</span><span class="n">_to_dict</span><span class="p">(</span><span class="n">v1</span><span class="p">,</span> <span class="s2">"markers[</span><span class="se">\"</span><span class="s2">"</span> <span class="o">+</span> <span class="n">l1</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\"</span><span class="s2">]"</span><span class="p">,</span> <span class="s2">"labels"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">l2</span><span class="p">,</span> <span class="n">v2</span> <span class="ow">in</span> <span class="n">v1</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">current</span><span class="p">[</span><span class="n">l2</span><span class="p">]</span> <span class="o">=</span> <span class="n">matcher</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">v2</span><span class="p">)</span>
+            <span class="n">markers</span><span class="p">[</span><span class="n">l1</span><span class="p">]</span> <span class="o">=</span> <span class="n">current</span>
+        <span class="n">train_args</span> <span class="o">=</span> <span class="n">train_args</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">train_args</span><span class="p">[</span><span class="s2">"markers"</span><span class="p">]</span> <span class="o">=</span> <span class="n">markers</span>
+
     <span class="c1"># Finally doing the classification.</span>
     <span class="n">built</span> <span class="o">=</span> <span class="n">train_single</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span><span class="p">,</span> <span class="o">**</span><span class="n">train_args</span><span class="p">,</span> <span class="n">num_threads</span> <span class="o">=</span> <span class="n">num_threads</span><span class="p">)</span>
     <span class="n">output</span> <span class="o">=</span> <span class="n">classify_single</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">ref_prebuilt</span> <span class="o">=</span> <span class="n">built</span><span class="p">,</span> <span class="o">**</span><span class="n">classify_args</span><span class="p">,</span> <span class="n">num_threads</span><span class="o">=</span><span class="n">num_threads</span><span class="p">)</span>
-
-    <span class="c1"># Adding some more details.</span>
     <span class="n">output</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">({</span> <span class="s2">"used"</span><span class="p">:</span> <span class="n">built</span><span class="o">.</span><span class="n">get_subset</span><span class="p">(</span><span class="n">unified</span><span class="p">),</span> <span class="s2">"markers"</span><span class="p">:</span> <span class="n">built</span><span class="o">.</span><span class="n">get_markers</span><span class="p">(</span><span class="n">unified</span><span class="p">)</span> <span class="p">},</span> <span class="n">in_place</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">output</span></div>
 
