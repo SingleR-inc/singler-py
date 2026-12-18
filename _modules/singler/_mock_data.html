@@ -4,10 +4,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
-        <title>singler._mock_data - singler 0.5.1 documentation</title>
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+        <title>singler._mock_data - singler 0.6.0.dev1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
     
     
@@ -160,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">singler 0.5.1 documentation</div></a>
+      <a href="../../index.html"><div class="brand">singler 0.6.0.dev1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -181,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">singler 0.5.1 documentation</span>
+  <span class="sidebar-brand-text">singler 0.6.0.dev1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -246,7 +247,7 @@
     <span class="n">num_genes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1000</span><span class="p">,</span>
     <span class="n">prop_markers</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">summarizedexperiment</span><span class="o">.</span><span class="n">SummarizedExperiment</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Mock up some reference data for the various examples in the **singler** package.</span>
 <span class="sd">    The simulated data is very simple and should not be used for performance comparisons.</span>
 
@@ -270,17 +271,17 @@
 <span class="sd">        &gt;&gt;&gt; import singler</span>
 <span class="sd">        &gt;&gt;&gt; ref = singler.mock_reference_data()</span>
 <span class="sd">        &gt;&gt;&gt; print(ref)</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">num_markers</span> <span class="o">=</span> <span class="n">num_genes</span> <span class="o">*</span> <span class="n">prop_markers</span>
     <span class="n">markers_per_label</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">num_markers</span> <span class="o">/</span> <span class="n">num_labels</span><span class="p">)</span>
-    <span class="n">LETTERS</span> <span class="o">=</span> <span class="s2">&quot;ABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;</span>
+    <span class="n">LETTERS</span> <span class="o">=</span> <span class="s2">"ABCDEFGHIJKLMNOPQRSTUVWXYZ"</span>
 
-    <span class="n">means</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">num_labels</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">&quot;double&quot;</span><span class="p">))</span>
-    <span class="n">mat</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">num_labels</span> <span class="o">*</span> <span class="n">num_replicates</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">&quot;double&quot;</span><span class="p">))</span>
+    <span class="n">means</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">num_labels</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">"double"</span><span class="p">))</span>
+    <span class="n">mat</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">num_labels</span> <span class="o">*</span> <span class="n">num_replicates</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">"double"</span><span class="p">))</span>
     <span class="n">labels</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_labels</span><span class="p">):</span>
-        <span class="n">curmeans</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">&quot;double&quot;</span><span class="p">))</span>
+        <span class="n">curmeans</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">"double"</span><span class="p">))</span>
         <span class="n">start_marker</span> <span class="o">=</span> <span class="n">markers_per_label</span> <span class="o">*</span> <span class="n">i</span>
         <span class="n">curmeans</span><span class="p">[</span><span class="n">start_marker</span><span class="p">:(</span><span class="n">start_marker</span> <span class="o">+</span> <span class="n">markers_per_label</span><span class="p">)]</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">markers_per_label</span><span class="p">))</span>
         <span class="n">means</span><span class="p">[:,</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">curmeans</span>
@@ -290,10 +291,10 @@
         <span class="n">labels</span> <span class="o">+=</span> <span class="p">[</span><span class="n">LETTERS</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span> <span class="o">*</span> <span class="n">num_replicates</span>
 
     <span class="k">return</span> <span class="n">summarizedexperiment</span><span class="o">.</span><span class="n">SummarizedExperiment</span><span class="p">(</span>
-        <span class="p">{</span> <span class="s2">&quot;counts&quot;</span><span class="p">:</span> <span class="n">mat</span> <span class="p">},</span>
-        <span class="n">column_data</span> <span class="o">=</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">({</span> <span class="s2">&quot;label&quot;</span><span class="p">:</span> <span class="n">labels</span> <span class="p">}),</span>
-        <span class="n">row_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;GENE_&quot;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_genes</span><span class="p">)],</span> 
-        <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span> <span class="s2">&quot;means&quot;</span><span class="p">:</span> <span class="n">means</span><span class="p">,</span> <span class="s2">&quot;labels&quot;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">LETTERS</span><span class="p">[:</span><span class="n">num_labels</span><span class="p">])</span> <span class="p">}</span>
+        <span class="p">{</span> <span class="s2">"counts"</span><span class="p">:</span> <span class="n">mat</span> <span class="p">},</span>
+        <span class="n">column_data</span> <span class="o">=</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">({</span> <span class="s2">"label"</span><span class="p">:</span> <span class="n">labels</span> <span class="p">}),</span>
+        <span class="n">row_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"GENE_"</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_genes</span><span class="p">)],</span> 
+        <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span> <span class="s2">"means"</span><span class="p">:</span> <span class="n">means</span><span class="p">,</span> <span class="s2">"labels"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">LETTERS</span><span class="p">[:</span><span class="n">num_labels</span><span class="p">])</span> <span class="p">}</span>
     <span class="p">)</span></div>
 
 
@@ -304,7 +305,7 @@
     <span class="n">mock_ref</span><span class="p">:</span> <span class="n">summarizedexperiment</span><span class="o">.</span><span class="n">SummarizedExperiment</span><span class="p">,</span>
     <span class="n">num_cells</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">summarizedexperiment</span><span class="o">.</span><span class="n">SummarizedExperiment</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Mock up some test data for the various examples in the **singler** package.</span>
 <span class="sd">    The simulated data is very simple and should not be used for performance comparisons.</span>
 
@@ -323,14 +324,14 @@
 <span class="sd">        &gt;&gt;&gt; ref = singler.mock_reference_data()</span>
 <span class="sd">        &gt;&gt;&gt; test = singler.mock_test_data(ref)</span>
 <span class="sd">        &gt;&gt;&gt; print(test)</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="n">refmeans</span> <span class="o">=</span> <span class="n">mock_ref</span><span class="o">.</span><span class="n">get_metadata</span><span class="p">()[</span><span class="s2">&quot;means&quot;</span><span class="p">]</span>
-    <span class="n">reflabels</span> <span class="o">=</span> <span class="n">mock_ref</span><span class="o">.</span><span class="n">get_metadata</span><span class="p">()[</span><span class="s2">&quot;labels&quot;</span><span class="p">]</span>
+    <span class="n">refmeans</span> <span class="o">=</span> <span class="n">mock_ref</span><span class="o">.</span><span class="n">get_metadata</span><span class="p">()[</span><span class="s2">"means"</span><span class="p">]</span>
+    <span class="n">reflabels</span> <span class="o">=</span> <span class="n">mock_ref</span><span class="o">.</span><span class="n">get_metadata</span><span class="p">()[</span><span class="s2">"labels"</span><span class="p">]</span>
     <span class="n">num_genes</span> <span class="o">=</span> <span class="n">refmeans</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">num_labels</span> <span class="o">=</span> <span class="n">refmeans</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
-    <span class="n">testmat</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">num_cells</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">&quot;double&quot;</span><span class="p">))</span>
+    <span class="n">testmat</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_genes</span><span class="p">,</span> <span class="n">num_cells</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="s2">"double"</span><span class="p">))</span>
     <span class="n">testlabels</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_cells</span><span class="p">):</span>
         <span class="n">chosen</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="n">low</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="n">num_labels</span><span class="p">)</span>
@@ -338,8 +339,8 @@
         <span class="n">testmat</span><span class="p">[:,</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="n">lam</span><span class="o">=</span><span class="mi">2</span> <span class="o">**</span> <span class="n">refmeans</span><span class="p">[:,</span><span class="n">chosen</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="n">num_genes</span><span class="p">)</span> <span class="c1"># deliberately omit the 10x from the reference, to make life interesting.</span>
 
     <span class="k">return</span> <span class="n">summarizedexperiment</span><span class="o">.</span><span class="n">SummarizedExperiment</span><span class="p">(</span>
-        <span class="p">{</span> <span class="s2">&quot;counts&quot;</span><span class="p">:</span> <span class="n">testmat</span> <span class="p">},</span>
-        <span class="n">column_data</span> <span class="o">=</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">({</span> <span class="s2">&quot;label&quot;</span><span class="p">:</span> <span class="n">testlabels</span> <span class="p">}),</span>
+        <span class="p">{</span> <span class="s2">"counts"</span><span class="p">:</span> <span class="n">testmat</span> <span class="p">},</span>
+        <span class="n">column_data</span> <span class="o">=</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">({</span> <span class="s2">"label"</span><span class="p">:</span> <span class="n">testlabels</span> <span class="p">}),</span>
         <span class="n">row_names</span> <span class="o">=</span> <span class="n">mock_ref</span><span class="o">.</span><span class="n">get_row_names</span><span class="p">()</span>
     <span class="p">)</span></div>
 
@@ -355,7 +356,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2023, Aaron Lun
+                Copyright &#169; 
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -375,7 +376,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=b9afe91b"></script>
+</div><script src="../../_static/documentation_options.js?v=9f317bc5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -4,10 +4,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
-        <title>singler._train_single - singler 0.5.1 documentation</title>
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+        <title>singler._train_single - singler 0.6.0.dev1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
     
     
@@ -160,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">singler 0.5.1 documentation</div></a>
+      <a href="../../index.html"><div class="brand">singler 0.6.0.dev1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -181,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">singler 0.5.1 documentation</span>
+  <span class="sidebar-brand-text">singler 0.6.0.dev1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -236,14 +237,13 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">biocutils</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">knncolle</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">mattress</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">delayedarray</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">singlecellexperiment</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_lib_singler</span> <span class="k">as</span> <span class="n">lib</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_clean_matrix</span><span class="p">,</span> <span class="n">_restrict_features</span><span class="p">,</span> <span class="n">_stable_intersect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_lib_singler</span> <span class="k">as</span> <span class="n">_lib</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_utils</span> <span class="k">as</span> <span class="n">_ut</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._get_classic_markers</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_classic_markers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._aggregate_reference</span><span class="w"> </span><span class="kn">import</span> <span class="n">aggregate_reference</span>
 
@@ -251,96 +251,89 @@
 <div class="viewcode-block" id="TrainedSingleReference">
 <a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">TrainedSingleReference</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A prebuilt reference object, typically created by :py:meth:`~singler.train_single`.</span>
-<span class="sd">    This is intended for advanced users only and should not be serialized.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    This should not be serialized.</span>
+<span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">ptr</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-        <span class="n">full_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-        <span class="n">full_label_codes</span><span class="p">:</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">labels</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">,</span>
-        <span class="n">features</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">,</span>
-        <span class="n">markers</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">]],</span>
+        <span class="n">other</span><span class="p">:</span> <span class="nb">tuple</span>
     <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span> <span class="o">=</span> <span class="n">ptr</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_full_data</span> <span class="o">=</span> <span class="n">full_data</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_full_label_codes</span> <span class="o">=</span> <span class="n">full_label_codes</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_features</span> <span class="o">=</span> <span class="n">features</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_labels</span> <span class="o">=</span> <span class="n">labels</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_markers</span> <span class="o">=</span> <span class="n">markers</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_other</span> <span class="o">=</span> <span class="n">other</span>
 
-<div class="viewcode-block" id="TrainedSingleReference.num_markers">
-<a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference.num_markers">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">num_markers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__del__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">_lib</span><span class="o">.</span><span class="n">free_single_reference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span><span class="p">)</span>
+
+<div class="viewcode-block" id="TrainedSingleReference.get_num_features">
+<a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference.get_num_features">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_num_features</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Returns:</span>
-<span class="sd">            Number of markers to be used for classification.</span>
-<span class="sd">            This is the same as the size of the array from :py:meth:`~marker_subset`.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">lib</span><span class="o">.</span><span class="n">get_num_markers_from_single_reference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span><span class="p">)</span></div>
+<span class="sd">            Number of features in the reference dataset.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">_lib</span><span class="o">.</span><span class="n">num_features_for_single_reference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="TrainedSingleReference.num_labels">
-<a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference.num_labels">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">num_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Returns:</span>
-<span class="sd">            Number of unique labels in this reference.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">lib</span><span class="o">.</span><span class="n">get_num_labels_from_single_reference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span><span class="p">)</span></div>
-
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">features</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        The universe of features known to this reference.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_features</span>
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Unique labels in this reference.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_labels</span>
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">markers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">StringList</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Markers for every pairwise comparison between labels.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_markers</span>
-
-<div class="viewcode-block" id="TrainedSingleReference.marker_subset">
-<a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference.marker_subset">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">marker_subset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">indices_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">StringList</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<div class="viewcode-block" id="TrainedSingleReference.get_subset">
+<a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference.get_subset">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_subset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">features</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span> <span class="o">|</span> <span class="n">numpy</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Args:</span>
-<span class="sd">            indices_only:</span>
-<span class="sd">                Whether to return the markers as indices into :py:attr:`~features`, or as a list of feature identifiers.</span>
+<span class="sd">            features:</span>
+<span class="sd">                List of length equal to :py:meth:`~get_num_features`, containing the feature identifier for each row of the reference dataset.</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            If ``indices_only = False``, a list of feature identifiers for the markers.</span>
+<span class="sd">            Union of all markers from all pairwise comparisons between labels.</span>
+<span class="sd">            If ``features`` is supplied, this is a list of feature identifiers.</span>
+<span class="sd">            Otherwise, it is an array of sorted and unique row indices into the reference dataset.</span>
+<span class="sd">        """</span>
+        <span class="n">sub</span> <span class="o">=</span> <span class="n">_lib</span><span class="o">.</span><span class="n">fetch_subset_from_single_reference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">features</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">sub</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">sub</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">sub</span></div>
 
-<span class="sd">            If ``indices_only = True``, a NumPy array containing the integer indices of features in ``features`` that were chosen as markers.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">buffer</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">get_markers_from_single_reference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">indices_only</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">buffer</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">StringList</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_features</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">buffer</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="TrainedSingleReference.get_labels">
+<a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference.get_labels">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_labels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Returns:</span>
+<span class="sd">            List of unique labels.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_labels</span></div>
+
+
+<div class="viewcode-block" id="TrainedSingleReference.get_markers">
+<a class="viewcode-back" href="../../api/singler.html#singler.TrainedSingleReference.get_markers">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_markers</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">features</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Args:</span>
+<span class="sd">            features:</span>
+<span class="sd">                List of length equal to :py:meth:`~get_num_features`, containing the feature identifier for each row of the reference dataset.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Dictionary of markers for each pairwise comparison between labels.</span>
+<span class="sd">            Specifically, ``markers[a][b]`` will contain markers that are upregulated in ``a`` compared to ``b``.</span>
+<span class="sd">            If ``features`` is supplied, markers are represented by feature identifiers, otherwise they are represented by row indices into the reference dataset.</span>
+<span class="sd">        """</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="n">_lib</span><span class="o">.</span><span class="n">fetch_markers_from_single_reference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ptr</span><span class="p">)</span>
+        <span class="n">output</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">g1</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_labels</span><span class="p">):</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">g2</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_labels</span><span class="p">):</span>
+                <span class="n">curmrk</span> <span class="o">=</span> <span class="n">raw</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">features</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">curmrk</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span><span class="n">features</span><span class="p">,</span> <span class="n">curmrk</span><span class="p">)</span>
+                <span class="n">current</span><span class="p">[</span><span class="n">g2</span><span class="p">]</span> <span class="o">=</span> <span class="n">curmrk</span>
+            <span class="n">output</span><span class="p">[</span><span class="n">g1</span><span class="p">]</span> <span class="o">=</span> <span class="n">current</span>
+        <span class="k">return</span> <span class="n">output</span></div>
 </div>
 
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_markers_from_dict</span><span class="p">(</span><span class="n">markers</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">]],</span> <span class="n">labels</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">available_features</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">):</span>
-    <span class="n">fmapping</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">available_features</span><span class="p">):</span>
-        <span class="n">fmapping</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="o">=</span> <span class="n">i</span>
-    <span class="k">return</span> <span class="n">outer_instance</span>
 
 
 <div class="viewcode-block" id="train_single">
@@ -348,76 +341,55 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">train_single</span><span class="p">(</span>
     <span class="n">ref_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">ref_labels</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">,</span>
-    <span class="n">ref_features</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">,</span>
-    <span class="n">test_features</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">assay_type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;logcounts&quot;</span><span class="p">,</span>
-    <span class="n">restrict_to</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">set</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">check_missing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-    <span class="n">markers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">marker_method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;classic&quot;</span><span class="p">,</span> <span class="s2">&quot;auc&quot;</span><span class="p">,</span> <span class="s2">&quot;cohens_d&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;classic&quot;</span><span class="p">,</span>
-    <span class="n">num_de</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">hint_sce</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">markers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">marker_method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"classic"</span><span class="p">,</span> <span class="s2">"auc"</span><span class="p">,</span> <span class="s2">"cohens_d"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"classic"</span><span class="p">,</span>
+    <span class="n">num_markers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">marker_args</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{},</span>
     <span class="n">aggregate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">aggregate_args</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{},</span>
-    <span class="n">nn_parameters</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">knncolle</span><span class="o">.</span><span class="n">Parameters</span><span class="p">]</span> <span class="o">=</span> <span class="n">knncolle</span><span class="o">.</span><span class="n">VptreeParameters</span><span class="p">(),</span>
+    <span class="n">hint_large</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">num_threads</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TrainedSingleReference</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Build a single reference dataset in preparation for classification.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        ref_data:</span>
 <span class="sd">            A matrix-like object where rows are features, columns are reference profiles, and each entry is the expression value.</span>
 <span class="sd">            If ``markers`` is not provided, expression should be normalized and log-transformed in preparation for marker prioritization via differential expression analyses.</span>
-<span class="sd">            Otherwise, any expression values are acceptable as only the ranking within each column is used.</span>
-
-<span class="sd">            Alternatively, a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment` containing such a matrix in one of its assays.</span>
+<span class="sd">            If ``markers`` is provided, any relative expression values are acceptable as only the ranking within each column is used.</span>
 
 <span class="sd">        ref_labels:</span>
 <span class="sd">            Sequence of labels for each reference profile, i.e., column in ``ref_data``.</span>
 
-<span class="sd">        ref_features:</span>
-<span class="sd">            Sequence of identifiers for each feature, i.e., row in ``ref_data``.</span>
-
-<span class="sd">        test_features:</span>
-<span class="sd">            Sequence of identifiers for each feature in the test dataset.</span>
-
-<span class="sd">        assay_type:</span>
-<span class="sd">            Assay containing the expression matrix, if ``ref_data`` is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.</span>
-
-<span class="sd">        check_missing:</span>
-<span class="sd">            Whether to check for and remove rows with missing (NaN) values from ``ref_data``.</span>
-
-<span class="sd">        restrict_to:</span>
-<span class="sd">            Subset of available features to restrict to.</span>
-<span class="sd">            Only features in ``restrict_to`` will be used in the reference building.</span>
-<span class="sd">            If ``None``, no restriction is performed.</span>
-
 <span class="sd">        markers:</span>
-<span class="sd">            Upregulated markers for each pairwise comparison between labels. </span>
-<span class="sd">            Specifically, ``markers[a][b]`` should be a sequence of features that are upregulated in ``a`` compared to ``b``.</span>
-<span class="sd">            All such features should be present in ``features``, and all labels in ``labels`` should have keys in the inner and outer dictionaries.</span>
+<span class="sd">            Dictionary of dictionaries of sequences containing upregulated markers for each pairwise comparison between labels. </span>
+<span class="sd">            Specifically, ``markers[a][b]`` should be a sequence of marker genes that are upregulated in ``a`` compared to ``b``.</span>
+<span class="sd">            All labels in ``labels`` should have keys in the inner and outer dictionaries.</span>
+
+<span class="sd">            Each marker gene in the innermost sequence should be represented by an index to a row of ``ref_data``.</span>
+<span class="sd">            While not strictly required, it is recommended that marker genes are ordered by decreasing importance,</span>
+<span class="sd">            i.e., ``markers[a][b][0]`` should be the strongest marker gene that is upregulated in ``a`` compared to ``b``.</span>
+<span class="sd">            This ordering is used by :py:func:`~singler.train_integrated` to assemble a concise subset of markers for each label.</span>
 
 <span class="sd">        marker_method:</span>
 <span class="sd">            Method to identify markers from each pairwise comparisons between labels in ``ref_data``.</span>
 <span class="sd">            If ``classic``, we call :py:func:`~singler.get_classic_markers`.</span>
 <span class="sd">            If ``auc`` or ``cohens_d``, we call :py:func:`~scranpy.score_markers`.</span>
+
 <span class="sd">            Only used if ``markers`` is not supplied.</span>
 
-<span class="sd">        num_de:</span>
+<span class="sd">        num_markers:</span>
 <span class="sd">            Number of differentially expressed genes to use as markers for each pairwise comparison between labels.</span>
-<span class="sd">            If ``None`` and ``marker_method = &quot;classic&quot;``, an appropriate number of genes is determined by :py:func:`~singler.get_classic_markers`.</span>
+<span class="sd">            If ``None`` and ``marker_method = "classic"``, an appropriate number of genes is determined by :py:func:`~singler.get_classic_markers`.</span>
 <span class="sd">            Otherwise, it is set to 10.</span>
-<span class="sd">            Only used if ``markers`` is not supplied.</span>
 
-<span class="sd">        hint_sce:</span>
-<span class="sd">            Whether to print a hint to change ``marker_method`` when ``ref_data`` is a :py:class:`~singlecellexperiment.SingleCellExperiment.SingleCellExperiment`.</span>
-<span class="sd">            It will also suggest setting ``aggregate = True`` for greater efficiency when ``ref_data`` contains 1000 cells or more.</span>
+<span class="sd">            Only used if ``markers`` is not supplied.</span>
 
 <span class="sd">        marker_args:</span>
 <span class="sd">            Further arguments to pass to the chosen marker detection method.</span>
-<span class="sd">            If ``marker_method = &quot;classic&quot;``, this is :py:func:`~singler.get_classic_markers`, otherwise it is :py:func:`~scranpy.score_markers`.</span>
+<span class="sd">            If ``marker_method = "classic"``, this is :py:func:`~singler.get_classic_markers`, otherwise it is :py:func:`~scranpy.score_markers`.</span>
+
 <span class="sd">            Only used if ``markers`` is not supplied.</span>
 
 <span class="sd">        aggregate:</span>
@@ -425,6 +397,10 @@
 
 <span class="sd">        aggregate_args:</span>
 <span class="sd">            Further arguments to pass to :py:func:`~singler.aggregate_reference` when ``aggregate = True``.</span>
+
+<span class="sd">        hint_large:</span>
+<span class="sd">            Whether to print a hint to set ``marker_method`` and ``aggregate`` appropriately when ``ref_data`` is a large (possibly single-cell) dataset.</span>
+<span class="sd">            Currently, the defaults are designed for bulk RNA-seq or microarray references.</span>
 
 <span class="sd">        nn_parameters:</span>
 <span class="sd">            Algorithm for constructing the neighbor search index, used to compute scores during classification.</span>
@@ -445,215 +421,137 @@
 <span class="sd">        &gt;&gt;&gt; ref = scranpy.normalize_rna_counts_se(ref)</span>
 <span class="sd">        &gt;&gt;&gt; </span>
 <span class="sd">        &gt;&gt;&gt; # Training a classifier.</span>
-<span class="sd">        &gt;&gt;&gt; built = singler.train_single(ref, ref.get_column_data()[&quot;label&quot;], ref.get_row_names())</span>
-<span class="sd">        &gt;&gt;&gt; built.num_labels</span>
-<span class="sd">        &gt;&gt;&gt; built.num_markers</span>
-<span class="sd">        &gt;&gt;&gt; built.labels</span>
-<span class="sd">        &gt;&gt;&gt; built.markers[&quot;A&quot;][&quot;B&quot;] # markers for A over B.</span>
-<span class="sd">        &gt;&gt;&gt; len(built.marker_subset()) </span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">        &gt;&gt;&gt; built = singler.train_single(ref.get_assay("logcounts"), ref.get_column_data()["label"])</span>
+<span class="sd">        &gt;&gt;&gt; built.get_labels()</span>
+<span class="sd">        &gt;&gt;&gt; ref_names = ref.get_row_names().as_list()</span>
+<span class="sd">        &gt;&gt;&gt; built.get_markers(ref_names)["A"]["B"] # markers for A over B.</span>
+<span class="sd">        &gt;&gt;&gt; len(built.get_subset())</span>
+<span class="sd">    """</span>
 
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-            <span class="s2">&quot;setting &#39;ref_labels&#39; to a column name of the column data is deprecated&quot;</span><span class="p">,</span>
-            <span class="n">category</span><span class="o">=</span><span class="ne">DeprecationWarning</span>
-        <span class="p">)</span>
-        <span class="n">ref_labels</span> <span class="o">=</span> <span class="n">ref_data</span><span class="o">.</span><span class="n">get_column_data</span><span class="p">()</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">singlecellexperiment</span><span class="o">.</span><span class="n">SingleCellExperiment</span><span class="p">)</span> <span class="ow">and</span> <span class="n">hint_sce</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">hint_large</span> <span class="ow">and</span> <span class="n">ref_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">5000</span><span class="p">:</span>
         <span class="n">hints</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">what</span> <span class="o">=</span> <span class="s2">&quot;SingleCellExperiment&quot;</span>
-        <span class="k">if</span> <span class="n">de_method</span> <span class="o">==</span> <span class="s2">&quot;classic&quot;</span><span class="p">:</span>
-            <span class="n">hints</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&#39;marker_method = </span><span class="se">\&quot;</span><span class="s2">auc</span><span class="se">\&quot;</span><span class="s2">&#39; or </span><span class="se">\&quot;</span><span class="s2">cohens_d</span><span class="se">\&quot;</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">ref_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">1000</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">aggregate</span><span class="p">:</span>
-            <span class="n">what</span> <span class="o">=</span> <span class="s2">&quot;large &quot;</span> <span class="o">+</span> <span class="n">what</span>
-            <span class="n">hints</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;&#39;aggregate = TRUE&#39; for speed&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">de_method</span> <span class="o">==</span> <span class="s2">"classic"</span><span class="p">:</span>
+            <span class="n">hints</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"'marker_method = </span><span class="se">\"</span><span class="s2">auc</span><span class="se">\"</span><span class="s2">' or </span><span class="se">\"</span><span class="s2">cohens_d</span><span class="se">\"</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">aggregate</span><span class="p">:</span>
+            <span class="n">what</span> <span class="o">=</span> <span class="s2">"large "</span> <span class="o">+</span> <span class="n">what</span>
+            <span class="n">hints</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"'aggregate = TRUE' for speed"</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">hints</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">msg</span> <span class="o">=</span> <span class="s2">&quot;Detected a &quot;</span> <span class="o">+</span> <span class="n">what</span> <span class="o">+</span> <span class="s2">&quot; as the reference dataset, consider setting &quot;</span> <span class="o">+</span> <span class="s2">&quot; and &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">hints</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot; in train_single().&quot;</span>
-            <span class="n">msg</span> <span class="o">+=</span> <span class="s2">&quot; If you know better, this hint can be disabled with &#39;hint.sce=FALSE&#39;.&quot;</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s2">"Detected a large reference dataset, consider setting "</span> <span class="o">+</span> <span class="s2">" and "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">hints</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" in train_single()."</span>
+            <span class="n">msg</span> <span class="o">+=</span> <span class="s2">" If you know better, this hint can be disabled with 'hint_large = False'."</span>
             <span class="kn">import</span><span class="w"> </span><span class="nn">textwrap</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">textwrap</span><span class="o">.</span><span class="n">wrap</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">80</span><span class="p">)))</span>
-            <span class="n">hint_sce</span> <span class="o">=</span> <span class="kc">False</span> <span class="c1"># only need to print this message once.</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">textwrap</span><span class="o">.</span><span class="n">wrap</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">80</span><span class="p">)))</span>
 
-    <span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_features</span> <span class="o">=</span> <span class="n">_clean_matrix</span><span class="p">(</span>
-        <span class="n">ref_data</span><span class="p">,</span>
-        <span class="n">ref_features</span><span class="p">,</span>
-        <span class="n">assay_type</span><span class="o">=</span><span class="n">assay_type</span><span class="p">,</span>
-        <span class="n">check_missing</span><span class="o">=</span><span class="n">check_missing</span><span class="p">,</span>
-        <span class="n">num_threads</span><span class="o">=</span><span class="n">num_threads</span><span class="p">,</span>
-    <span class="p">)</span>
+    <span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span> <span class="o">=</span> <span class="n">_strip_missing_labels</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span><span class="p">)</span>
+    <span class="n">unique_labels</span><span class="p">,</span> <span class="n">label_idx</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">,</span> <span class="n">sort_levels</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">dtype</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">,</span> <span class="n">fail_missing</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ref_features</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ref_features</span><span class="p">):</span>
-        <span class="n">encountered</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="n">keep</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">rg</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ref_features</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">rg</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">encountered</span><span class="p">:</span>
-                <span class="n">encountered</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">rg</span><span class="p">)</span>
-                <span class="n">keep</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">keep</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">ref_features</span><span class="p">):</span>
-            <span class="n">ref_features</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">subset_sequence</span><span class="p">(</span><span class="n">ref_features</span><span class="p">,</span> <span class="n">keep</span><span class="p">)</span>
-            <span class="n">ref_data</span> <span class="o">=</span> <span class="n">delayedarray</span><span class="o">.</span><span class="n">DelayedArray</span><span class="p">(</span><span class="n">ref_data</span><span class="p">)[</span><span class="n">keep</span><span class="p">,:]</span>
-
-    <span class="k">if</span> <span class="kc">None</span> <span class="ow">in</span> <span class="n">ref_labels</span><span class="p">:</span>
-        <span class="n">keep</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">):</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">keep</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-        <span class="n">ref_data</span> <span class="o">=</span> <span class="n">delayedarray</span><span class="o">.</span><span class="n">DelayedArray</span><span class="p">(</span><span class="n">ref_data</span><span class="p">)[:,</span><span class="n">keep</span><span class="p">]</span>
-        <span class="n">ref_labels</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">subset_sequence</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">,</span> <span class="n">keep</span><span class="p">)</span>
-    <span class="n">unique_labels</span><span class="p">,</span> <span class="n">label_idx</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">,</span> <span class="n">sort_levels</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">,</span> <span class="n">fail_missing</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-
-    <span class="n">markers</span> <span class="o">=</span> <span class="n">_identify_genes</span><span class="p">(</span>
-        <span class="n">ref_data</span><span class="o">=</span><span class="n">ref_data</span><span class="p">,</span> 
-        <span class="n">ref_features</span><span class="o">=</span><span class="n">ref_features</span><span class="p">,</span>
-        <span class="n">ref_labels</span><span class="o">=</span><span class="n">ref_labels</span><span class="p">,</span>
-        <span class="n">unique_labels</span><span class="o">=</span><span class="n">unique_labels</span><span class="p">,</span>
-        <span class="n">markers</span><span class="o">=</span><span class="n">markers</span><span class="p">,</span>
-        <span class="n">marker_method</span><span class="o">=</span><span class="n">marker_method</span><span class="p">,</span>
-        <span class="n">num_de</span><span class="o">=</span><span class="n">num_de</span><span class="p">,</span>
-        <span class="n">test_features</span><span class="o">=</span><span class="n">test_features</span><span class="p">,</span>
-        <span class="n">restrict_to</span><span class="o">=</span><span class="n">restrict_to</span><span class="p">,</span>
-        <span class="n">marker_args</span><span class="o">=</span><span class="n">marker_args</span><span class="p">,</span>
-        <span class="n">num_threads</span><span class="o">=</span><span class="n">num_threads</span>
-    <span class="p">)</span>
-    <span class="n">markers_idx</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">unique_labels</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">outer_i</span><span class="p">,</span> <span class="n">outer_k</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">unique_labels</span><span class="p">):</span>
-        <span class="n">inner_instance</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">unique_labels</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">inner_i</span><span class="p">,</span> <span class="n">inner_k</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">unique_labels</span><span class="p">):</span>
-            <span class="n">current</span> <span class="o">=</span> <span class="n">markers</span><span class="p">[</span><span class="n">outer_k</span><span class="p">][</span><span class="n">inner_k</span><span class="p">]</span>
-            <span class="n">inner_instance</span><span class="p">[</span><span class="n">inner_i</span><span class="p">]</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
-        <span class="n">markers_idx</span><span class="p">[</span><span class="n">outer_i</span><span class="p">]</span> <span class="o">=</span> <span class="n">inner_instance</span>
-
-    <span class="k">if</span> <span class="n">test_features</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">test_features_idx</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ref_features</span><span class="p">)),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
-        <span class="n">ref_features_idx</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ref_features</span><span class="p">)),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">markers</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">check_markers</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">markers</span> <span class="o">=</span> <span class="n">_identify_new_markers</span><span class="p">(</span>
+            <span class="n">ref_data</span> <span class="o">=</span> <span class="n">ref_data</span><span class="p">,</span>
+            <span class="n">ref_labels</span> <span class="o">=</span> <span class="n">ref_labels</span><span class="p">,</span>
+            <span class="n">marker_method</span> <span class="o">=</span> <span class="n">marker_method</span><span class="p">,</span>
+            <span class="n">num_markers</span> <span class="o">=</span> <span class="n">num_markers</span><span class="p">,</span>
+            <span class="n">marker_args</span> <span class="o">=</span> <span class="n">marker_args</span><span class="p">,</span>
+            <span class="n">num_threads</span> <span class="o">=</span> <span class="n">num_threads</span>
+        <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">common_features</span> <span class="o">=</span> <span class="n">_stable_intersect</span><span class="p">(</span><span class="n">test_features</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">)</span>
-        <span class="n">test_features_idx</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">common_features</span><span class="p">,</span> <span class="n">test_features</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
-        <span class="n">ref_features_idx</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">common_features</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
+        <span class="n">check_markers</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">if</span> <span class="n">aggregate</span><span class="p">:</span>
-        <span class="n">aggr</span> <span class="o">=</span> <span class="n">aggregate_reference</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">,</span> <span class="o">**</span><span class="n">aggregate_args</span><span class="p">)</span>
+        <span class="n">aggr</span> <span class="o">=</span> <span class="n">aggregate_reference</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span><span class="p">,</span> <span class="o">**</span><span class="n">aggregate_args</span><span class="p">,</span> <span class="n">num_threads</span> <span class="o">=</span> <span class="n">num_threads</span><span class="p">)</span>
         <span class="n">ref_data</span> <span class="o">=</span> <span class="n">aggr</span><span class="o">.</span><span class="n">assay</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-        <span class="n">label_idx</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">aggr</span><span class="o">.</span><span class="n">get_column_data</span><span class="p">()</span><span class="o">.</span><span class="n">get_column</span><span class="p">(</span><span class="s2">&quot;label&quot;</span><span class="p">),</span> <span class="n">unique_labels</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
+        <span class="n">label_idx</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">aggr</span><span class="o">.</span><span class="n">get_column_data</span><span class="p">()</span><span class="o">.</span><span class="n">get_column</span><span class="p">(</span><span class="s2">"label"</span><span class="p">),</span> <span class="n">unique_labels</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
+
+    <span class="n">markers_idx</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">g1</span> <span class="ow">in</span> <span class="n">unique_labels</span><span class="p">:</span>
+        <span class="n">inner_instance</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">g2</span> <span class="ow">in</span> <span class="n">unique_labels</span><span class="p">:</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="n">markers</span><span class="p">[</span><span class="n">g1</span><span class="p">][</span><span class="n">g2</span><span class="p">]</span>
+            <span class="n">inner_instance</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">None</span><span class="p">))</span>
+        <span class="n">markers_idx</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">inner_instance</span><span class="p">)</span>
 
     <span class="n">ref_ptr</span> <span class="o">=</span> <span class="n">mattress</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">ref_data</span><span class="p">)</span>
-    <span class="n">builder</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">knncolle</span><span class="o">.</span><span class="n">define_builder</span><span class="p">(</span><span class="n">nn_parameters</span><span class="p">)</span>
+    <span class="n">trained_ptr</span> <span class="o">=</span> <span class="n">_lib</span><span class="o">.</span><span class="n">train_single</span><span class="p">(</span>
+        <span class="n">ref_ptr</span><span class="o">.</span><span class="n">ptr</span><span class="p">,</span>
+        <span class="n">label_idx</span><span class="p">,</span>
+        <span class="n">markers_idx</span><span class="p">,</span>
+        <span class="n">check_markers</span><span class="p">,</span>
+        <span class="n">num_threads</span>
+    <span class="p">)</span>
+
     <span class="k">return</span> <span class="n">TrainedSingleReference</span><span class="p">(</span>
-        <span class="n">lib</span><span class="o">.</span><span class="n">train_single</span><span class="p">(</span>
-            <span class="n">test_features_idx</span><span class="p">,</span>
-            <span class="n">ref_ptr</span><span class="o">.</span><span class="n">ptr</span><span class="p">,</span>
-            <span class="n">ref_features_idx</span><span class="p">,</span>
-            <span class="n">label_idx</span><span class="p">,</span>
-            <span class="n">markers_idx</span><span class="p">,</span>
-            <span class="n">builder</span><span class="o">.</span><span class="n">ptr</span><span class="p">,</span>
-            <span class="n">num_threads</span><span class="p">,</span>
-        <span class="p">),</span>
-        <span class="n">full_data</span> <span class="o">=</span> <span class="n">ref_data</span><span class="p">,</span>
-        <span class="n">full_label_codes</span> <span class="o">=</span> <span class="n">label_idx</span><span class="p">,</span>
+        <span class="n">trained_ptr</span><span class="p">,</span>
         <span class="n">labels</span> <span class="o">=</span> <span class="n">unique_labels</span><span class="p">,</span>
-        <span class="n">features</span> <span class="o">=</span> <span class="n">ref_features</span><span class="p">,</span>
-        <span class="n">markers</span> <span class="o">=</span> <span class="n">markers</span><span class="p">,</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">label_idx</span><span class="p">)</span>
     <span class="p">)</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_identify_genes</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">,</span> <span class="n">ref_labels</span><span class="p">,</span> <span class="n">unique_labels</span><span class="p">,</span> <span class="n">markers</span><span class="p">,</span> <span class="n">marker_method</span><span class="p">,</span> <span class="n">test_features</span><span class="p">,</span> <span class="n">restrict_to</span><span class="p">,</span> <span class="n">num_de</span><span class="p">,</span> <span class="n">marker_args</span><span class="p">,</span> <span class="n">num_threads</span><span class="p">):</span>
-    <span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_features</span> <span class="o">=</span> <span class="n">_restrict_features</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">,</span> <span class="n">test_features</span><span class="p">)</span>
-    <span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_features</span> <span class="o">=</span> <span class="n">_restrict_features</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_features</span><span class="p">,</span> <span class="n">restrict_to</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_strip_missing_labels</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+    <span class="k">if</span> <span class="kc">None</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ref_labels</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">f</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">keep</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+    <span class="n">ref_data</span> <span class="o">=</span> <span class="n">delayedarray</span><span class="o">.</span><span class="n">DelayedArray</span><span class="p">(</span><span class="n">ref_data</span><span class="p">)[:,</span><span class="n">keep</span><span class="p">]</span>
+    <span class="n">ref_labels</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">subset_sequence</span><span class="p">(</span><span class="n">ref_labels</span><span class="p">,</span> <span class="n">keep</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span>
 
-    <span class="c1"># Deriving the markers from expression data.</span>
-    <span class="k">if</span> <span class="n">markers</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">marker_method</span> <span class="o">==</span> <span class="s2">&quot;classic&quot;</span><span class="p">:</span>
-            <span class="n">markers</span> <span class="o">=</span> <span class="n">get_classic_markers</span><span class="p">(</span>
-                <span class="n">ref_data</span><span class="o">=</span><span class="p">[</span><span class="n">ref_data</span><span class="p">],</span>
-                <span class="n">ref_labels</span><span class="o">=</span><span class="p">[</span><span class="n">ref_labels</span><span class="p">],</span>
-                <span class="n">ref_features</span><span class="o">=</span><span class="p">[</span><span class="n">ref_features</span><span class="p">],</span>
-                <span class="n">num_threads</span><span class="o">=</span><span class="n">num_threads</span><span class="p">,</span>
-                <span class="n">num_de</span><span class="o">=</span><span class="n">num_de</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">marker_args</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">marker_method</span> <span class="o">==</span> <span class="s2">&quot;auc&quot;</span><span class="p">:</span>
-                <span class="n">compute_auc</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="n">compute_cohens_d</span> <span class="o">=</span> <span class="kc">False</span> 
-                <span class="n">effect_size</span> <span class="o">=</span> <span class="s2">&quot;auc&quot;</span>
-                <span class="n">boundary</span> <span class="o">=</span> <span class="mf">0.5</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_identify_new_markers</span><span class="p">(</span><span class="n">ref_data</span><span class="p">,</span> <span class="n">ref_labels</span><span class="p">,</span> <span class="n">marker_method</span><span class="p">,</span> <span class="n">num_markers</span><span class="p">,</span> <span class="n">marker_args</span><span class="p">,</span> <span class="n">num_threads</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">marker_method</span> <span class="o">==</span> <span class="s2">"classic"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">get_classic_markers</span><span class="p">(</span>
+            <span class="n">ref_data</span> <span class="o">=</span> <span class="n">ref_data</span><span class="p">,</span>
+            <span class="n">ref_labels</span> <span class="o">=</span> <span class="n">ref_labels</span><span class="p">,</span>
+            <span class="n">num_threads</span> <span class="o">=</span> <span class="n">num_threads</span><span class="p">,</span>
+            <span class="n">num_markers</span> <span class="o">=</span> <span class="n">num_markers</span><span class="p">,</span>
+            <span class="n">check_missing</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="c1"># assume that no NaNs are present at this point.</span>
+            <span class="o">**</span><span class="n">marker_args</span><span class="p">,</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">marker_method</span> <span class="o">==</span> <span class="s2">"auc"</span><span class="p">:</span>
+        <span class="n">compute_auc</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">compute_cohens_d</span> <span class="o">=</span> <span class="kc">False</span> 
+        <span class="n">effect_size</span> <span class="o">=</span> <span class="s2">"auc"</span>
+        <span class="n">boundary</span> <span class="o">=</span> <span class="mf">0.5</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">compute_auc</span> <span class="o">=</span> <span class="kc">False</span> 
+        <span class="n">compute_cohens_d</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">effect_size</span> <span class="o">=</span> <span class="s2">"cohens_d"</span>
+        <span class="n">boundary</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">if</span> <span class="n">num_markers</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">num_markers</span> <span class="o">=</span> <span class="mi">10</span>
+
+    <span class="kn">import</span><span class="w"> </span><span class="nn">scranpy</span>
+    <span class="n">stats</span> <span class="o">=</span> <span class="n">scranpy</span><span class="o">.</span><span class="n">score_markers</span><span class="p">(</span>
+        <span class="n">ref_data</span><span class="p">,</span>
+        <span class="n">groups</span> <span class="o">=</span> <span class="n">ref_labels</span><span class="p">,</span>
+        <span class="n">num_threads</span> <span class="o">=</span> <span class="n">num_threads</span><span class="p">,</span>
+        <span class="n">all_pairwise</span> <span class="o">=</span> <span class="n">num_markers</span><span class="p">,</span>
+        <span class="n">compute_group_mean</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">compute_group_detected</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">compute_delta_detected</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">compute_delta_mean</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">compute_auc</span> <span class="o">=</span> <span class="n">compute_auc</span><span class="p">,</span>
+        <span class="n">compute_cohens_d</span> <span class="o">=</span> <span class="n">compute_cohens_d</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">marker_args</span>
+    <span class="p">)</span>
+    <span class="n">allbest</span> <span class="o">=</span> <span class="n">stats</span><span class="p">[</span><span class="n">effect_size</span><span class="p">]</span>
+    <span class="n">groups</span> <span class="o">=</span> <span class="n">stats</span><span class="p">[</span><span class="s2">"group_ids"</span><span class="p">]</span>
+
+    <span class="n">markers</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">g1</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="p">):</span>
+        <span class="n">group_markers</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">g1best</span> <span class="o">=</span> <span class="n">allbest</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">g2</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="n">j</span><span class="p">:</span>
+                <span class="n">group_markers</span><span class="p">[</span><span class="n">g2</span><span class="p">]</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">array</span><span class="p">([],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">compute_auc</span> <span class="o">=</span> <span class="kc">False</span> 
-                <span class="n">compute_cohens_d</span> <span class="o">=</span> <span class="kc">True</span>
-                <span class="n">effect_size</span> <span class="o">=</span> <span class="s2">&quot;cohens_d&quot;</span>
-                <span class="n">boundary</span> <span class="o">=</span> <span class="mi">0</span>
-
-            <span class="k">if</span> <span class="n">num_de</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">num_de</span> <span class="o">=</span> <span class="mi">10</span>
-
-            <span class="kn">import</span><span class="w"> </span><span class="nn">scranpy</span>
-            <span class="n">stats</span> <span class="o">=</span> <span class="n">scranpy</span><span class="o">.</span><span class="n">score_markers</span><span class="p">(</span>
-                <span class="n">ref_data</span><span class="p">,</span>
-                <span class="n">groups</span><span class="o">=</span><span class="n">ref_labels</span><span class="p">,</span>
-                <span class="n">num_threads</span><span class="o">=</span><span class="n">num_threads</span><span class="p">,</span>
-                <span class="n">all_pairwise</span><span class="o">=</span><span class="n">num_de</span><span class="p">,</span>
-                <span class="n">compute_delta_detected</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                <span class="n">compute_delta_mean</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-                <span class="n">compute_auc</span><span class="o">=</span><span class="n">compute_auc</span><span class="p">,</span>
-                <span class="n">compute_cohens_d</span><span class="o">=</span><span class="n">compute_cohens_d</span><span class="p">,</span>
-                <span class="o">**</span><span class="n">marker_args</span>
-            <span class="p">)</span>
-            <span class="n">allbest</span> <span class="o">=</span> <span class="n">stats</span><span class="p">[</span><span class="n">effect_size</span><span class="p">]</span>
-            <span class="n">groups</span> <span class="o">=</span> <span class="n">stats</span><span class="p">[</span><span class="s2">&quot;group_ids&quot;</span><span class="p">]</span>
-
-            <span class="n">markers</span> <span class="o">=</span> <span class="p">{}</span>
-            <span class="k">for</span> <span class="n">g1</span><span class="p">,</span> <span class="n">group1</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="p">):</span>
-                <span class="n">group_markers</span> <span class="o">=</span> <span class="p">{}</span>
-                <span class="n">g1best</span> <span class="o">=</span> <span class="n">allbest</span><span class="p">[</span><span class="n">g1</span><span class="p">]</span>
-                <span class="k">for</span> <span class="n">g2</span><span class="p">,</span> <span class="n">group2</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="p">):</span>
-                    <span class="k">if</span> <span class="n">g1</span> <span class="o">==</span> <span class="n">g2</span><span class="p">:</span>
-                        <span class="n">group_markers</span><span class="p">[</span><span class="n">group2</span><span class="p">]</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">StringList</span><span class="p">()</span>
-                        <span class="k">continue</span>
-                    <span class="n">g2best</span> <span class="o">=</span> <span class="n">g1best</span><span class="p">[</span><span class="n">g2</span><span class="p">]</span>
-                    <span class="n">group_markers</span><span class="p">[</span><span class="n">group2</span><span class="p">]</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">StringList</span><span class="p">(</span><span class="n">biocutils</span><span class="o">.</span><span class="n">subset_sequence</span><span class="p">(</span><span class="n">ref_features</span><span class="p">,</span> <span class="n">g2best</span><span class="p">[</span><span class="s2">&quot;index&quot;</span><span class="p">]))</span>
-                <span class="n">markers</span><span class="p">[</span><span class="n">group1</span><span class="p">]</span> <span class="o">=</span> <span class="n">group_markers</span> 
-
-            <span class="k">return</span> <span class="n">markers</span>
-
-    <span class="c1"># Validating a user-supplied list of markers.</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">markers</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;&#39;markers&#39; should be a list where the labels are keys&quot;</span><span class="p">)</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">unique_labels</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">markers</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;&#39;markers&#39; should have length equal to the number of unique labels&quot;</span><span class="p">)</span>
-
-    <span class="n">available_features</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">ref_features</span><span class="p">)</span>
-    <span class="n">new_markers</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">markers</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">x</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">unique_labels</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;unknown label &#39;&quot;</span> <span class="o">+</span> <span class="n">x</span> <span class="o">+</span> <span class="s2">&quot;&#39; in &#39;markers&#39;&quot;</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-            <span class="n">collected</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">y</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">available_features</span><span class="p">:</span>
-                    <span class="n">collected</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
-            <span class="n">output</span> <span class="o">=</span> <span class="p">{}</span> 
-            <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">unique_labels</span><span class="p">:</span>
-                <span class="n">output</span><span class="p">[</span><span class="n">l</span><span class="p">]</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">StringList</span><span class="p">()</span>
-            <span class="n">output</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="o">=</span> <span class="n">collected</span>
-        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">unique_labels</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;each value of &#39;markers&#39; should have length equal to the number of unique labels&quot;</span><span class="p">)</span>
-            <span class="n">output</span> <span class="o">=</span> <span class="p">{}</span> 
-            <span class="k">for</span> <span class="n">x_inner</span><span class="p">,</span> <span class="n">y_inner</span> <span class="ow">in</span> <span class="n">y</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-                <span class="n">collected</span> <span class="o">=</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">StringList</span><span class="p">()</span>
-                <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">y_inner</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">available_features</span><span class="p">:</span>
-                        <span class="n">collected</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
-                <span class="n">output</span><span class="p">[</span><span class="n">x_inner</span><span class="p">]</span> <span class="o">=</span> <span class="n">collected</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;values of &#39;markers&#39; should be dictionaries&quot;</span><span class="p">)</span>
-
-        <span class="n">new_markers</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="o">=</span> <span class="n">output</span>
-
-    <span class="k">return</span> <span class="n">new_markers</span>
+                <span class="n">group_markers</span><span class="p">[</span><span class="n">g2</span><span class="p">]</span> <span class="o">=</span> <span class="n">g1best</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">get_column</span><span class="p">(</span><span class="s2">"index"</span><span class="p">)</span>
+        <span class="n">markers</span><span class="p">[</span><span class="n">g1</span><span class="p">]</span> <span class="o">=</span> <span class="n">group_markers</span> 
+    <span class="k">return</span> <span class="n">markers</span>
 </pre></div>
         </article>
       </div>
@@ -666,7 +564,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2023, Aaron Lun
+                Copyright &#169; 
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -686,7 +584,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=b9afe91b"></script>
+</div><script src="../../_static/documentation_options.js?v=9f317bc5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

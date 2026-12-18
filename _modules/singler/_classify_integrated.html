@@ -4,10 +4,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
-        <title>singler._classify_integrated - singler 0.5.1 documentation</title>
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+        <title>singler._classify_integrated - singler 0.6.0.dev1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
     
     
@@ -160,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">singler 0.5.1 documentation</div></a>
+      <a href="../../index.html"><div class="brand">singler 0.6.0.dev1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -181,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">singler 0.5.1 documentation</span>
+  <span class="sidebar-brand-text">singler 0.6.0.dev1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -243,7 +244,7 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_lib_singler</span> <span class="k">as</span> <span class="n">lib</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._train_integrated</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainedIntegratedReferences</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">._utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_to_NamedList</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_utils</span> <span class="k">as</span> <span class="n">_ut</span>
 
 
 <div class="viewcode-block" id="classify_integrated">
@@ -258,7 +259,7 @@
     <span class="n">fine_tune_threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
     <span class="n">num_threads</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Integrate classification results across multiple references for a single test dataset.</span>
+<span class="w">    </span><span class="sd">"""Integrate classification results across multiple references for a single test dataset.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        test_data:</span>
@@ -318,48 +319,55 @@
 <span class="sd">        &gt;&gt;&gt; ref2 = ref[:,[False, True] * int(ref.shape[1]/2)]</span>
 <span class="sd">        &gt;&gt;&gt; </span>
 <span class="sd">        &gt;&gt;&gt; cd2 = ref2.get_column_data()</span>
-<span class="sd">        &gt;&gt;&gt; label2 = [l.lower() for l in cd2[&quot;label&quot;]] # converting to lower-case for some variety.</span>
-<span class="sd">        &gt;&gt;&gt; cd2.set_column(&quot;label&quot;, label2, in_place=True)</span>
-<span class="sd">        &gt;&gt;&gt; ref2.set_column_data(cd2, in_place=True)</span>
+<span class="sd">        &gt;&gt;&gt; label2 = [l.lower() for l in cd2["label"]] # converting to lower-case for some variety.</span>
+<span class="sd">        &gt;&gt;&gt; cd2.set_column("label", label2, in_place = True)</span>
+<span class="sd">        &gt;&gt;&gt; ref2.set_column_data(cd2, in_place = True)</span>
 <span class="sd">        &gt;&gt;&gt; </span>
 <span class="sd">        &gt;&gt;&gt; import scranpy</span>
 <span class="sd">        &gt;&gt;&gt; ref1 = scranpy.normalize_rna_counts_se(ref1)</span>
 <span class="sd">        &gt;&gt;&gt; ref2 = scranpy.normalize_rna_counts_se(ref2)</span>
-<span class="sd">        &gt;&gt;&gt; </span>
-<span class="sd">        &gt;&gt;&gt; # Performing classification within each reference.</span>
 <span class="sd">        &gt;&gt;&gt; test = singler.mock_test_data(ref)</span>
 <span class="sd">        &gt;&gt;&gt; </span>
-<span class="sd">        &gt;&gt;&gt; built1 = singler.train_single(ref1, ref1.get_column_data()[&quot;label&quot;], ref1.get_row_names())</span>
-<span class="sd">        &gt;&gt;&gt; res1 = singler.classify_single(test, built1)</span>
-<span class="sd">        &gt;&gt;&gt; built2 = singler.train_single(ref2, ref2.get_column_data()[&quot;label&quot;], ref2.get_row_names())</span>
-<span class="sd">        &gt;&gt;&gt; res2 = singler.classify_single(test, built2)</span>
+<span class="sd">        &gt;&gt;&gt; # Performing classification within each reference.</span>
+<span class="sd">        &gt;&gt;&gt; built1 = singler.train_single(ref1.get_assay("logcounts"), ref1.get_column_data()["label"])</span>
+<span class="sd">        &gt;&gt;&gt; built2 = singler.train_single(ref2.get_assay("logcounts"), ref2.get_column_data()["label"])</span>
+<span class="sd">        &gt;&gt;&gt; </span>
+<span class="sd">        &gt;&gt;&gt; res1 = singler.classify_single(test.get_assay("counts"), built1)</span>
+<span class="sd">        &gt;&gt;&gt; res2 = singler.classify_single(test.get_assay("counts"), built2)</span>
 <span class="sd">        &gt;&gt;&gt; </span>
 <span class="sd">        &gt;&gt;&gt; # Combining results across references.</span>
-<span class="sd">        &gt;&gt;&gt; in_built = singler.train_integrated(test.get_row_names(), [built1, built2])</span>
-<span class="sd">        &gt;&gt;&gt; in_res = singler.classify_integrated(test, [res1, res2], in_built)</span>
+<span class="sd">        &gt;&gt;&gt; references = {</span>
+<span class="sd">        &gt;&gt;&gt;     "first": singler.prepare_for_train_integrated(built1),</span>
+<span class="sd">        &gt;&gt;&gt;     "second": singler.prepare_for_train_integrated(built2)</span>
+<span class="sd">        &gt;&gt;&gt; }</span>
+<span class="sd">        &gt;&gt;&gt; in_built = singler.train_integrated(references)</span>
+<span class="sd">        &gt;&gt;&gt; </span>
+<span class="sd">        &gt;&gt;&gt; single_results = {</span>
+<span class="sd">        &gt;&gt;&gt;     "first": res1.get_column("best"),</span>
+<span class="sd">        &gt;&gt;&gt;     "second": res2.get_column("best")</span>
+<span class="sd">        &gt;&gt;&gt; }</span>
+<span class="sd">        &gt;&gt;&gt; in_res = singler.classify_integrated(test.get_assay("counts"), single_results, in_built)</span>
 <span class="sd">        &gt;&gt;&gt; print(in_res)</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="n">summarizedexperiment</span><span class="o">.</span><span class="n">SummarizedExperiment</span><span class="p">):</span>
-        <span class="n">test_data</span> <span class="o">=</span> <span class="n">test_data</span><span class="o">.</span><span class="n">assay</span><span class="p">(</span><span class="n">assay_type</span><span class="p">)</span>
+    <span class="n">test_data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_ut</span><span class="o">.</span><span class="n">_extract_from_se</span><span class="p">(</span><span class="n">test_data</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">assay_type</span><span class="p">,</span> <span class="n">fail_unnamed</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span>
 
-    <span class="n">results</span> <span class="o">=</span> <span class="n">_to_NamedList</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
-    <span class="n">ref_labs</span> <span class="o">=</span> <span class="n">integrated_prebuilt</span><span class="o">.</span><span class="n">reference_labels</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ref_labs</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;length of &#39;results&#39; should equal the number of references&quot;</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">results</span><span class="o">.</span><span class="n">get_names</span><span class="p">()</span> <span class="o">!=</span> <span class="n">integrated_prebuilt</span><span class="o">.</span><span class="n">reference_names</span><span class="p">:</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="s2">&quot;&#39;ref_features&#39; and &#39;ref_data&#39; should have the same keys/names&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">NamedList</span><span class="p">):</span>
+            <span class="n">results</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">as_dict</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"'results' should be a dictionary where the reference names are keys"</span><span class="p">)</span>
 
+    <span class="n">all_refs</span> <span class="o">=</span> <span class="n">integrated_prebuilt</span><span class="o">.</span><span class="n">get_reference_names</span><span class="p">()</span>
     <span class="n">collated</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">curres</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">results</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">test_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">curres</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;numbers of cells in &#39;results&#39; are not identical&quot;</span><span class="p">)</span>
-        <span class="n">available</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">ref_labs</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
-        <span class="n">curbest</span> <span class="o">=</span> <span class="n">curres</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="s2">&quot;best&quot;</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="n">curbest</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">l</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">available</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;not all labels in &#39;results&#39; are present in the corresponding reference&quot;</span><span class="p">)</span>
-        <span class="n">collated</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">curbest</span><span class="p">,</span> <span class="n">ref_labs</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">))</span>
+    <span class="n">results_as_list</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">ref</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">all_refs</span><span class="p">):</span>
+        <span class="n">curres</span> <span class="o">=</span> <span class="n">results</span><span class="p">[</span><span class="n">ref</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">test_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">curres</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"number of cells in 'results' should equal the number of columns of 'test_data'"</span><span class="p">)</span>
+        <span class="n">curlabs</span> <span class="o">=</span> <span class="n">integrated_prebuilt</span><span class="o">.</span><span class="n">get_labels</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+        <span class="n">collated</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">biocutils</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">curres</span><span class="p">,</span> <span class="n">curlabs</span><span class="p">,</span> <span class="n">dtype</span> <span class="o">=</span> <span class="n">numpy</span><span class="o">.</span><span class="n">uint32</span><span class="p">,</span> <span class="n">fail_missing</span> <span class="o">=</span> <span class="kc">True</span><span class="p">))</span>
+        <span class="n">results_as_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">curres</span><span class="p">)</span>    
 
     <span class="n">test_ptr</span> <span class="o">=</span> <span class="n">mattress</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">test_data</span><span class="p">)</span>
     <span class="n">best_ref</span><span class="p">,</span> <span class="n">raw_scores</span><span class="p">,</span> <span class="n">delta</span> <span class="o">=</span> <span class="n">lib</span><span class="o">.</span><span class="n">classify_integrated</span><span class="p">(</span>
@@ -372,28 +380,19 @@
         <span class="n">num_threads</span>
     <span class="p">)</span> 
 
-    <span class="n">by_ref</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">best_label</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">best_ref</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">b</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">by_ref</span><span class="p">:</span>
-            <span class="n">by_ref</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">by_ref</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-    <span class="n">best_label</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">test_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">ref</span><span class="p">,</span> <span class="n">which</span> <span class="ow">in</span> <span class="n">by_ref</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">curbest</span> <span class="o">=</span> <span class="n">results</span><span class="p">[</span><span class="n">ref</span><span class="p">]</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="s2">&quot;best&quot;</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">which</span><span class="p">:</span>
-            <span class="n">best_label</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">curbest</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-
-    <span class="n">all_refs</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">raw_scores</span><span class="p">))]</span>
+        <span class="n">best_label</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">results_as_list</span><span class="p">[</span><span class="n">b</span><span class="p">][</span><span class="n">i</span><span class="p">])</span>
     <span class="n">scores</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">all_refs</span><span class="p">):</span>
-        <span class="n">scores</span><span class="p">[</span><span class="n">l</span><span class="p">]</span> <span class="o">=</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">({</span> <span class="s2">&quot;label&quot;</span><span class="p">:</span> <span class="n">results</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="s2">&quot;best&quot;</span><span class="p">),</span> <span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="n">raw_scores</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="p">})</span>
+        <span class="n">scores</span><span class="p">[</span><span class="n">l</span><span class="p">]</span> <span class="o">=</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">({</span> <span class="s2">"label"</span><span class="p">:</span> <span class="n">results</span><span class="p">[</span><span class="n">l</span><span class="p">],</span> <span class="s2">"score"</span><span class="p">:</span> <span class="n">raw_scores</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="p">})</span>
     <span class="n">scores_df</span> <span class="o">=</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">number_of_rows</span><span class="o">=</span><span class="n">test_data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">column_names</span><span class="o">=</span><span class="n">all_refs</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">biocframe</span><span class="o">.</span><span class="n">BiocFrame</span><span class="p">({</span>
-        <span class="s2">&quot;best_label&quot;</span><span class="p">:</span> <span class="n">best_label</span><span class="p">,</span>
-        <span class="s2">&quot;best_reference&quot;</span><span class="p">:</span> <span class="n">best_ref</span><span class="p">,</span>
-        <span class="s2">&quot;scores&quot;</span><span class="p">:</span> <span class="n">scores_df</span><span class="p">,</span>
-        <span class="s2">&quot;delta&quot;</span><span class="p">:</span> <span class="n">delta</span><span class="p">,</span>
+        <span class="s2">"best_label"</span><span class="p">:</span> <span class="n">best_label</span><span class="p">,</span>
+        <span class="s2">"best_reference"</span><span class="p">:</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span><span class="n">all_refs</span><span class="p">,</span> <span class="n">best_ref</span><span class="p">),</span>
+        <span class="s2">"scores"</span><span class="p">:</span> <span class="n">scores_df</span><span class="p">,</span>
+        <span class="s2">"delta"</span><span class="p">:</span> <span class="n">delta</span><span class="p">,</span>
     <span class="p">})</span></div>
 
 </pre></div>
@@ -408,7 +407,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2023, Aaron Lun
+                Copyright &#169; 
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -428,7 +427,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=b9afe91b"></script>
+</div><script src="../../_static/documentation_options.js?v=9f317bc5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
