@@ -1,12 +1,13 @@
-import warnings
 from typing import Any, Optional, Sequence, Union
 
 import biocframe
+import biocutils
 import summarizedexperiment
+import delayedarray
 
 from ._train_single import train_single 
 from ._classify_single import classify_single
-from ._utils import _clean_matrix, _restrict_features
+from . import _utils as _ut
 
 
 def annotate_single(
@@ -16,9 +17,10 @@ def annotate_single(
     test_features: Optional[Sequence] = None,
     ref_features: Optional[Sequence] = None,
     test_assay_type: Union[str, int] = 0,
-    ref_assay_type: Union[str, int] = 0,
+    ref_assay_type: Union[str, int] = "logcounts",
     test_check_missing: bool = False,
     ref_check_missing: bool = True,
+    restrict_features: Optional[Sequence] = None,
     train_args: dict = {},
     classify_args: dict = {},
     num_threads: int = 1,
@@ -35,7 +37,7 @@ def annotate_single(
 
         ref_data:
             A matrix-like object representing the reference dataset, where rows are features and columns are samples.
-            Entries should be expression values, usually log-transformed (see comments for the ``ref`` argument in :py:func:`~singler.train_single`).
+            Entries should be expression values, usually log-transformed (see comments for the ``ref_data`` argument in :py:func:`~singler.train_single`).
 
             Alternatively, a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment` containing such a matrix in one of its assays.
 
@@ -56,11 +58,15 @@ def annotate_single(
         ref_assay_type:
             Assay containing the expression matrix, if ``ref_data`` is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.
 
-        test_assay_type:
+        test_check_missing:
             Whether to remove rows with missing values from the test dataset.
 
-        ref_assay_type:
+        ref_check_missing:
             Whether to remove rows with missing values from the reference dataset.
+
+        restrict_features:
+            Sequence of any length, specifying a restricted subset of features with which to perform the classification.
+            If ``None``, no restrictions are applied.
 
         train_args:
             Further arguments to pass to :py:func:`~singler.train_single`.
@@ -91,49 +97,28 @@ def annotate_single(
         >>> print(collections.Counter(zip(pred["best"], test.get_column_data()["label"])))
     """
 
-    if isinstance(ref_labels, str):
-        warnings.warn(
-            "setting 'ref_labels' to a column name of the column data is deprecated",
-            category=DeprecationWarning
-        )
-        ref_labels = ref_data.get_column_data().column(ref_labels)
+    ref_data, ref_features = _ut._extract_from_se(ref_data, ref_features, ref_assay_type)
+    test_data, test_features = _ut._extract_from_se(test_data, test_features, test_assay_type)
 
-    test_data, test_features = _clean_matrix(
-        test_data,
-        test_features,
-        assay_type=test_assay_type,
-        check_missing=test_check_missing,
-        num_threads=num_threads
-    )
+    ref_data, ref_features, r = _ut._clean_matrix(ref_data, ref_features, check_missing = ref_check_missing, num_threads = num_threads)
+    test_data, test_features, f = _ut._clean_matrix(test_data, test_features, check_missing = test_check_missing, num_threads = num_threads)
 
-    ref_data, ref_features = _clean_matrix(
-        ref_data,
-        ref_features,
-        assay_type=ref_assay_type,
-        check_missing=ref_check_missing,
-        num_threads=num_threads
-    )
+    # Only keeping genes in the intersection.
+    to_unify = [test_features, ref_features]
+    if restrict_features is not None:
+        to_unify.append(restrict_features)
+    unified = _ut._stable_intersect(*to_unify)
 
-    # Pre-slicing the test dataset for consistency with annotate_integrated.
-    test_data, test_features = _restrict_features(
-        test_data,
-        test_features,
-        ref_features
-    )
+    test_keep = biocutils.match(unified, test_features)
+    test_data = delayedarray.DelayedArray(test_data)[test_keep,:]
 
-    built = train_single(
-        ref_data=ref_data,
-        ref_labels=ref_labels,
-        ref_features=ref_features,
-        test_features=test_features,
-        check_missing=False,
-        num_threads=num_threads,
-        **train_args,
-    )
+    ref_keep = biocutils.match(unified, ref_features)
+    ref_data = delayedarray.DelayedArray(ref_data)[ref_keep,:]
 
-    return classify_single(
-        test_data,
-        ref_prebuilt=built,
-        **classify_args,
-        num_threads=num_threads,
-    )
+    # Finally doing the classification.
+    built = train_single(ref_data, ref_labels, **train_args, num_threads = num_threads)
+    output = classify_single(test_data, ref_prebuilt = built, **classify_args, num_threads=num_threads)
+
+    # Adding some more details.
+    output.set_metadata({ "used": built.get_subset(unified), "markers": built.get_markers(unified) }, in_place=True)
+    return output

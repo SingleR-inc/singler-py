@@ -5,13 +5,13 @@ import summarizedexperiment
 import numpy
 import biocframe
 
-from ._utils import _clean_matrix
+from . import _utils as _ut
 
 
 def aggregate_reference(
     ref_data: Any,
     ref_labels: Sequence,
-    ref_features: Sequence,
+    ref_features: Optional[Sequence] = None,
     num_centers: Optional[int] = None,
     power: float = 0.5,
     num_top: int = 1000,
@@ -38,6 +38,7 @@ def aggregate_reference(
 
         ref_features:
             Sequence of identifiers for each feature, i.e., row in ``ref_data``.
+            If ``None`` and ``ref_data`` is a ``SummarizedExperiment``, it defaults to the row names of ``ref_data``.
 
         num_centers:
             Maximum number of aggregated profiles to produce for each label with :py:func:`~scranpy.cluster_kmeans`.
@@ -90,13 +91,8 @@ def aggregate_reference(
         >>> print(aggr1)
     """
 
-    ref_data, ref_features = _clean_matrix(
-        ref_data,
-        ref_features,
-        assay_type=assay_type,
-        check_missing=check_missing,
-        num_threads=num_threads,
-    )
+    ref_data, ref_features = _ut._extract_from_se(ref_data, ref_features, assay_type = assay_type, fail_unnamed = False)
+    ref_data, ref_features, _ = _ut._clean_matrix(ref_data, ref_features, check_missing = check_missing, num_threads = num_threads)
 
     by_label = {}
     for i, lab in enumerate(ref_labels):

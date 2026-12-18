@@ -1,44 +1,45 @@
 import numpy
 import singler
+import biocutils
+import summarizedexperiment
 
 
 def test_get_classic_markers_simple():
     ref = numpy.random.rand(10000, 10)
     labels = ["A", "B", "C", "D", "E", "E", "D", "C", "B", "A"]
+
+    all_labels = sorted(set(labels))
+    markers = singler.get_classic_markers(ref, labels)
+    assert sorted(markers.keys()) == all_labels
+
+    for k, d in markers.items():
+        assert sorted(d.keys()) == all_labels
+        for k2, d2 in d.items():
+            if k == k2:
+                assert len(d2) == 0
+                continue
+            expected = singler.number_of_classic_markers(len(all_labels))
+            assert len(d2) == expected
+            assert expected < ref.shape[0]
+            for m in d2:
+                assert m >= 0 and m < ref.shape[0]
+
     features = [str(i) for i in range(ref.shape[0])]
-
-    markers = singler.get_classic_markers(ref, labels, features)
-    assert "A" in markers
-    assert len(markers) == 5
-    assert "B" in markers["A"]
-    assert len(markers["A"]) == 5
-
-    current = markers["A"]["B"]
-    assert len(current) < 10000
-    assert singler.number_of_classic_markers(5) == len(current)
-
-    val = int(current[0])
-    assert val >= 0 and val < 10000
+    fmarkers = singler.get_classic_markers(ref, labels, ref_features = features)
+    for k, d in fmarkers.items():
+        for k2, d2 in d.items():
+            assert d2 == biocutils.subset(features, markers[k][k2])
 
 
 def test_get_classic_markers_medians():
     ref = numpy.random.rand(10000, 10)
     labels = ["A", "B", "C", "D", "E", "E", "D", "C", "B", "A"]
     features = [str(i) for i in range(ref.shape[0])]
-    markers = singler.get_classic_markers(ref, labels, features)
+    markers = singler.get_classic_markers(ref, labels, ref_features = features)
 
     averaged = (ref[:, 0:5] + ref[:, [9, 8, 7, 6, 5]]) / 2
-    ave_markers = singler.get_classic_markers(
-        averaged, ["A", "B", "C", "D", "E"], features
-    )
-    assert list(markers.keys()) == list(ave_markers.keys())
-
-    for k in markers.keys():
-        alpha = markers[k]
-        bravo = ave_markers[k]
-        assert sorted(alpha.keys()) == sorted(bravo.keys())
-        for k2 in alpha.keys():
-            assert alpha[k2] == bravo[k2]
+    ave_markers = singler.get_classic_markers(averaged, ["A", "B", "C", "D", "E"], ref_features = features)
+    assert markers == ave_markers
 
 
 def test_get_classic_markers_batch():
@@ -46,17 +47,21 @@ def test_get_classic_markers_batch():
 
     ref1 = numpy.random.rand(10000, 5)
     labels1 = ["A", "B", "C", "D", "E"]
-    markers1 = singler.get_classic_markers(ref1, labels1, features, num_de=50)
+    markers1 = singler.get_classic_markers(ref1, labels1, ref_features = features, num_markers = 50)
 
     ref2 = numpy.random.rand(10000, 3)
     labels2 = ["B", "D", "F"]
-    markers2 = singler.get_classic_markers(ref2, labels2, features, num_de=50)
+    markers2 = singler.get_classic_markers(ref2, labels2, ref_features = features, num_markers = 50)
 
     averaged = (ref1[:, [1, 3]] + ref2[:, [0, 1]]) / 2
-    ave_markers = singler.get_classic_markers(averaged, ["B", "D"], features, num_de=50)
+    ave_markers = singler.get_classic_markers(averaged, ["B", "D"], ref_features = features, num_markers = 50)
 
     combined_markers = singler.get_classic_markers(
-        [ref1, ref2], [labels1, labels2], [features, features], num_de=50
+        numpy.concat((ref1, ref2), axis = 1),
+        labels1 + labels2,
+        ref_features = features,
+        block = [0] * ref1.shape[1] + [1] * ref2.shape[1],
+        num_markers = 50
     )
 
     for k in ["A", "C", "E"]:
@@ -74,24 +79,28 @@ def test_get_classic_markers_batch():
         assert combined_markers["F"][k] == markers2["F"][k]
 
 
-def test_get_classic_markers_intersected_features():
+def test_get_classic_markers_se():
     features = [str(i) for i in range(10000)]
     labels = ["A", "B", "C", "D", "E"]
 
-    ref1 = numpy.random.rand(8000, 5)
-    features1 = features[0:8000]
-    ref2 = numpy.random.rand(8000, 5)
-    features2 = features[2000:10000]
-    combined = singler.get_classic_markers(
-        [ref1, ref2], [labels, labels], [features1, features2]
-    )
+    ref = numpy.random.rand(10000, 5)
+    se = summarizedexperiment.SummarizedExperiment({ "logcounts": ref }, row_names = features)
+    markers = singler.get_classic_markers(se, labels)
 
-    averaged = (ref1[2000:8000, :] + ref2[0:6000, :]) / 2
-    ave_markers = singler.get_classic_markers(averaged, labels, features[2000:8000])
+    ref = singler.get_classic_markers(ref, labels, ref_features = features)
+    assert ref == markers
 
-    for k in combined.keys():
-        alpha = combined[k]
-        bravo = ave_markers[k]
-        assert sorted(alpha.keys()) == sorted(bravo.keys())
-        for k2 in alpha.keys():
-            assert alpha[k2] == bravo[k2]
+
+def test_get_classic_markers_missing():
+    features = [str(i) for i in range(10000)]
+    labels = ["A", "B", "C", "D", "E"]
+
+    ref = numpy.random.rand(10000, 5)
+    ref[0,0] = numpy.nan
+    ref[9999,4] = numpy.nan
+
+    se = summarizedexperiment.SummarizedExperiment({ "logcounts": ref }, row_names = features)
+    markers = singler.get_classic_markers(se, labels)
+
+    ref = singler.get_classic_markers(ref[1:9999,:], labels, ref_features = features[1:9999])
+    assert ref == markers

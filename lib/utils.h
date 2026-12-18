@@ -4,7 +4,20 @@
 #include "pybind11/pybind11.h"
 #include "pybind11/numpy.h"
 
+#include "singlepp/singlepp.hpp"
+
+#include "mattress.h"
+
+#include <cstdint>
 #include <stdexcept>
+#include <type_traits>
+
+typedef std::uint32_t Label;
+typedef singlepp::TrainedSingle<mattress::MatrixIndex, mattress::MatrixValue> TrainedSingle;
+typedef singlepp::TrainedIntegrated<mattress::MatrixIndex> TrainedIntegrated;
+
+template<typename Input_>
+using I = std::remove_cv_t<std::remove_reference_t<Input_> >;
 
 // As a general rule, we avoid using pybind11::array_t as function arguments,
 // because pybind11 might auto-cast and create an allocation that we then

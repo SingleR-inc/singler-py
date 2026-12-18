@@ -9,7 +9,7 @@ import warnings
 
 from . import _lib_singler as lib
 from ._train_integrated import TrainedIntegratedReferences
-from ._utils import _to_NamedList
+from . import _utils as _ut
 
 
 def classify_integrated(
@@ -83,47 +83,54 @@ def classify_integrated(
         >>> 
         >>> cd2 = ref2.get_column_data()
         >>> label2 = [l.lower() for l in cd2["label"]] # converting to lower-case for some variety.
-        >>> cd2.set_column("label", label2, in_place=True)
-        >>> ref2.set_column_data(cd2, in_place=True)
+        >>> cd2.set_column("label", label2, in_place = True)
+        >>> ref2.set_column_data(cd2, in_place = True)
         >>> 
         >>> import scranpy
         >>> ref1 = scranpy.normalize_rna_counts_se(ref1)
         >>> ref2 = scranpy.normalize_rna_counts_se(ref2)
-        >>> 
-        >>> # Performing classification within each reference.
         >>> test = singler.mock_test_data(ref)
         >>> 
-        >>> built1 = singler.train_single(ref1, ref1.get_column_data()["label"], ref1.get_row_names())
-        >>> res1 = singler.classify_single(test, built1)
-        >>> built2 = singler.train_single(ref2, ref2.get_column_data()["label"], ref2.get_row_names())
-        >>> res2 = singler.classify_single(test, built2)
+        >>> # Performing classification within each reference.
+        >>> built1 = singler.train_single(ref1.get_assay("logcounts"), ref1.get_column_data()["label"])
+        >>> built2 = singler.train_single(ref2.get_assay("logcounts"), ref2.get_column_data()["label"])
+        >>> 
+        >>> res1 = singler.classify_single(test.get_assay("counts"), built1)
+        >>> res2 = singler.classify_single(test.get_assay("counts"), built2)
         >>> 
         >>> # Combining results across references.
-        >>> in_built = singler.train_integrated(test.get_row_names(), [built1, built2])
-        >>> in_res = singler.classify_integrated(test, [res1, res2], in_built)
+        >>> references = {
+        >>>     "first": singler.prepare_for_train_integrated(built1),
+        >>>     "second": singler.prepare_for_train_integrated(built2)
+        >>> }
+        >>> in_built = singler.train_integrated(references)
+        >>> 
+        >>> single_results = {
+        >>>     "first": res1.get_column("best"),
+        >>>     "second": res2.get_column("best")
+        >>> }
+        >>> in_res = singler.classify_integrated(test.get_assay("counts"), single_results, in_built)
         >>> print(in_res)
     """
 
-    if isinstance(test_data, summarizedexperiment.SummarizedExperiment):
-        test_data = test_data.assay(assay_type)
+    test_data, _ = _ut._extract_from_se(test_data, None, assay_type, fail_unnamed = False)
 
-    results = _to_NamedList(results)
-    ref_labs = integrated_prebuilt.reference_labels
-    if len(results) != len(ref_labs):
-        raise ValueError("length of 'results' should equal the number of references")
-    if results.get_names() != integrated_prebuilt.reference_names:
-        warnings.warn("'ref_features' and 'ref_data' should have the same keys/names")
+    if not isinstance(results, dict):
+        if isinstance(results, biocutils.NamedList):
+            results = results.as_dict()
+        else:
+            raise ValueError("'results' should be a dictionary where the reference names are keys")
 
+    all_refs = integrated_prebuilt.get_reference_names()
     collated = []
-    for i, curres in enumerate(results):
-        if test_data.shape[1] != curres.shape[0]:
-            raise ValueError("numbers of cells in 'results' are not identical")
-        available = set(ref_labs[i])
-        curbest = curres.column("best")
-        for l in curbest:
-            if l not in available:
-                raise ValueError("not all labels in 'results' are present in the corresponding reference")
-        collated.append(biocutils.match(curbest, ref_labs[i], dtype=numpy.uint32))
+    results_as_list = []
+    for r, ref in enumerate(all_refs):
+        curres = results[ref]
+        if test_data.shape[1] != len(curres):
+            raise ValueError("number of cells in 'results' should equal the number of columns of 'test_data'")
+        curlabs = integrated_prebuilt.get_labels(r)
+        collated.append(biocutils.match(curres, curlabs, dtype = numpy.uint32, fail_missing = True))
+        results_as_list.append(curres)    
 
     test_ptr = mattress.initialize(test_data)
     best_ref, raw_scores, delta = lib.classify_integrated(
@@ -136,26 +143,17 @@ def classify_integrated(
         num_threads
     ) 
 
-    by_ref = {}
+    best_label = []
     for i, b in enumerate(best_ref):
-        if b not in by_ref:
-            by_ref[b] = []
-        by_ref[b].append(i)
-    best_label = [None] * test_data.shape[1]
-    for ref, which in by_ref.items():
-        curbest = results[ref].column("best")
-        for i in which:
-            best_label[i] = curbest[i]
-
-    all_refs = [str(i) for i in range(len(raw_scores))]
+        best_label.append(results_as_list[b][i])
     scores = {}
     for i, l in enumerate(all_refs):
-        scores[l] = biocframe.BiocFrame({ "label": results[i].column("best"), "score": raw_scores[i] })
+        scores[l] = biocframe.BiocFrame({ "label": results[l], "score": raw_scores[i] })
     scores_df = biocframe.BiocFrame(scores, number_of_rows=test_data.shape[1], column_names=all_refs)
 
     return biocframe.BiocFrame({
         "best_label": best_label,
-        "best_reference": best_ref,
+        "best_reference": biocutils.subset(all_refs, best_ref),
         "scores": scores_df,
         "delta": delta,
     })

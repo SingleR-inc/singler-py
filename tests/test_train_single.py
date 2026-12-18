@@ -1,94 +1,88 @@
 import singler
 import numpy
 import biocutils
+import pytest
 
 
 def test_train_single_basic():
     ref = numpy.random.rand(10000, 10)
     labels = ["A", "B", "C", "D", "E", "E", "D", "C", "B", "A"]
-    features = [str(i) for i in range(ref.shape[0])]
-    markers = singler.get_classic_markers(ref, labels, features)
 
-    built = singler.train_single(ref, labels, features, markers=markers)
-    assert built.num_labels() == 5
-    assert built.num_markers() < len(features)
-    assert built.features == features
-    assert built.labels == ["A", "B", "C", "D", "E"]
+    built = singler.train_single(ref, labels)
+    assert built.get_labels() == sorted(set(labels))
+    assert built.get_num_features() == ref.shape[0]
 
-    all_markers = built.marker_subset()
-    assert len(all_markers) == built.num_markers()
-    feat_set = set(features)
-    for m in all_markers:
-        assert m in feat_set
+    assert sorted(built.get_markers().keys()) == built.get_labels()
+    collected = set()
+    for k, d in built.get_markers().items():
+        assert sorted(d.keys()) == built.get_labels()
+        for k2, markers in d.items():
+            if k == k2:
+                assert len(markers) == 0
+            else:
+                assert len(markers) > 0
+                assert min(markers) >= 0
+                assert max(markers) < ref.shape[0] 
+                collected |= set(markers)
+
+    collected = sorted(collected)
+    assert (built.get_subset() == numpy.array(collected)).all()
 
     # Same results when run in parallel.
-    pbuilt = singler.train_single(
-        ref, labels, features, markers=markers, num_threads=2
-    )
-    assert all_markers == pbuilt.marker_subset()
+    pbuilt = singler.train_single(ref, labels, num_threads=2)
+    assert (built.get_subset() == pbuilt.get_subset()).all()
+    pmarkers = pbuilt.get_markers()
+    for k, d in built.get_markers().items():
+        for k2, d2 in d.items():
+            assert (d2 == pmarkers[k][k2]).all()
 
 
 def test_train_single_markers():
     ref = numpy.random.rand(10000, 10)
     labels = ["A", "B", "C", "D", "E", "E", "D", "C", "B", "A"]
     features = [str(i) for i in range(ref.shape[0])]
-    built = singler.train_single(ref, labels, features)
+    markers_idx = singler.get_classic_markers(ref, labels)
+    built = singler.train_single(ref, labels, markers = markers_idx)
 
-    markers = singler.get_classic_markers(ref, labels, features)
-    mbuilt = singler.train_single(ref, labels, features, markers=markers)
-    assert built.markers == mbuilt.markers
+    markers = singler.get_classic_markers(ref, labels, ref_features = features) 
+    assert built.get_markers(features) == markers
+    all_subs = set()
+    for k, d in built.get_markers().items():
+        for k2, d2 in d.items():
+            assert (d2 == markers_idx[k][k2]).all()
+            all_subs |= set(markers[k][k2])
 
+    subs = built.get_subset(features)
+    assert sorted(subs) == sorted(all_subs)
 
-def test_train_single_dedup():
-    ref = numpy.random.rand(10000, 10)
-    labels = ["A", "B", "C", "D", "E", "E", "D", "C", "B", "A"]
-    features = [str(i) for i in range(ref.shape[0])]
-    features[0] = "1"
-    built = singler.train_single(ref, labels, features)
-
-    assert built.features == features[1:] # duplicates are ignored
-    assert built._full_data.shape[0] == len(built.features)
-    assert (built._full_data[0, :] == ref[0, :]).all()
-    assert (built._full_data[1, :] == ref[2, :]).all()
+    with pytest.raises(match="out-of-range"):
+        markers_idx["A"]["B"][0] = 1000000
+        singler.train_single(ref, labels, markers = markers_idx)
 
 
 def test_train_single_missing_label():
     ref = numpy.random.rand(10000, 10)
     labels = ["A", "B", "C", "D", None, "E", "D", "C", "B", "A"]
-    features = [str(i) for i in range(ref.shape[0])]
-    built = singler.train_single(ref, labels, features)
-    assert built._full_data.shape[1] == len(labels) - 1
-    assert (built._full_data[0,:] == ref[0,[0,1,2,3,5,6,7,8,9]]).all()
+    built = singler.train_single(ref, labels)
 
+    keep = []
+    for i, l in enumerate(labels):
+        if l is not None:
+            keep.append(i)
+    refbuilt = singler.train_single(ref[:,keep], biocutils.subset(labels, keep))
 
-def test_train_single_restricted():
-    ref = numpy.random.rand(10000, 10)
-    labels = ["A", "B", "C", "D", "E", "E", "D", "C", "B", "A"]
-    features = [str(i) for i in range(ref.shape[0])]
-
-    keep = range(1, ref.shape[0], 3)
-    restricted = [str(i) for i in keep]
-    built = singler.train_single(
-        ref, labels, features, restrict_to=set(restricted)
-    )
-    assert built.features == features
-
-    expected = singler.train_single(ref[keep,:], labels, restricted)
-    assert built.markers == expected.markers
-    assert built.marker_subset() == expected.marker_subset()
-
-    # Check that the actual C++ content is the same.
-    test = numpy.random.rand(10000, 50)
-    output = singler.classify_single(test, built)
-    expected_output = singler.classify_single(test[keep,:], expected)
-    assert (output.get_column("delta") == expected_output.get_column("delta")).all()
-    assert output.get_column("best") == expected_output.get_column("best")
+    assert built.get_num_features() == refbuilt.get_num_features()
+    assert built.get_labels() == refbuilt.get_labels()
+    assert (built.get_subset() == refbuilt.get_subset()).all()
+    refmarkers = refbuilt.get_markers()
+    for k, d in built.get_markers().items():
+        for k2, d2 in d.items():
+            assert (d2 == refmarkers[k][k2]).all()
 
 
 def test_train_single_scranpy():
     ref = numpy.random.rand(10000, 1000)
     labels = ["A", "B", "C", "D"] * 250
-    features = ["gene_" + str(i) for i in range(ref.shape[0])]
 
     import scranpy
     effects = scranpy.score_markers(ref, labels, all_pairwise=True)
@@ -107,58 +101,47 @@ def test_train_single_scranpy():
                     assert len(current_markers[group2]) == 0
                 else:
                     my_effects = effect_sizes[g2, g1, :]
-                    assert len(my_effects) == 10000
+                    assert len(my_effects) == ref.shape[0]
                     my_markers = current_markers[group2]
                     assert len(my_markers) > 0
-                    my_markers_set = set(my_markers)
-                    is_chosen = numpy.array([f in my_markers_set for f in features])
+                    is_chosen = numpy.zeros(ref.shape[0], dtype = numpy.bool_)
+                    is_chosen[my_markers] = True
                     min_chosen = my_effects[is_chosen].min() 
                     assert min_chosen >= my_effects[numpy.logical_not(is_chosen)].max()
                     assert min_chosen > hard_limit
                     if extra is not None:
                         extra(group1, group2, my_markers)
 
-    built = singler.train_single(ref, labels, features, marker_method="auc")
-    verify(built.markers, effects["auc"], 0.5, extra=None)
+    built = singler.train_single(ref, labels, marker_method="auc")
+    verify(built.get_markers(), effects["auc"], 0.5, extra=None)
 
-    built = singler.train_single(ref, labels, features, marker_method="cohens_d")
+    built = singler.train_single(ref, labels, marker_method="cohens_d", num_markers = 20)
     def extra_cohen(n, n2, my_markers):
-        assert len(my_markers) <= 10
-        markerref = ref[biocutils.match(my_markers, features),:]
+        assert len(my_markers) <= 20
+        markerref = ref[my_markers,:]
         left = markerref[:,[n == l for l in labels]].mean(axis=1)
         right = markerref[:,[n2 == l for l in labels]].mean(axis=1)
         assert (left > right).all()
-    verify(built.markers, effects["cohens_d"], 0, extra=extra_cohen)
-
-    built = singler.train_single(ref, labels, features, marker_method="cohens_d", num_de=10000)
-    def extra_cohen(n, n2, my_markers):
-        assert len(my_markers) > 10
-        markerref = ref[biocutils.match(my_markers, features),:]
-        left = markerref[:,[n == l for l in labels]].mean(axis=1)
-        right = markerref[:,[n2 == l for l in labels]].mean(axis=1)
-        assert (left > right).all()
-    verify(built.markers, effects["cohens_d"], 0, extra=extra_cohen)
-
-    # Responds to threshold specification.
-    thresh_effects = scranpy.score_markers(ref, labels, threshold=1, all_pairwise=True)
-    def extra_threshold(n, n2, my_markers):
-        markerref = ref[biocutils.match(my_markers, features),:]
-        left = markerref[:,[n == l for l in labels]].mean(axis=1)
-        right = markerref[:,[n2 == l for l in labels]].mean(axis=1)
-        assert (left > right + 1).all()
-    verify(built.markers, effects["cohens_d"], 0, extra=extra_cohen)
+    verify(built.get_markers(), effects["cohens_d"], 0, extra=extra_cohen)
 
 
 def test_train_single_aggregate():
     ref = numpy.random.rand(10000, 1000)
     labels = ["A", "B", "C", "D"] * 250
-    features = ["gene_" + str(i) for i in range(ref.shape[0])]
 
-    built = singler.train_single(ref, labels, features)
-    aggr = singler.train_single(ref, labels, features, aggregate=True)
-    assert aggr.markers == built.markers
-    assert aggr.labels == built.labels
-    assert aggr.features == built.features
-    assert aggr.marker_subset() == built.marker_subset()
-    assert aggr._full_data.shape[0] == built._full_data.shape[0]
-    assert aggr._full_data.shape[1] < built._full_data.shape[1]
+    built = singler.train_single(ref, labels)
+    aggr = singler.train_single(ref, labels, aggregate=True)
+    assert aggr.get_labels() == ["A", "B", "C", "D"]
+    assert (aggr.get_subset() == built.get_subset()).all()
+
+    assert sorted(aggr.get_markers().keys()) == aggr.get_labels()
+    refmarkers = built.get_markers()
+    for k, d in aggr.get_markers().items():
+        assert sorted(d.keys()) == aggr.get_labels()
+        for k2, d2 in d.items():
+            assert (d2 == refmarkers[k][k2]).all()
+
+    aggr_data, _ = aggr._other
+    ref_data, _ = built._other
+    assert aggr_data.shape[0] == ref_data.shape[0]
+    assert aggr_data.shape[1] < ref_data.shape[1]

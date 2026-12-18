@@ -1,17 +1,17 @@
 from typing import Any, Sequence, Union
 
 import biocframe
+import biocutils
 import mattress
 import summarizedexperiment
 
-from . import _lib_singler as lib
+from . import _lib_singler as _lib
 from ._train_single import TrainedSingleReference 
 
 
 def classify_single(
     test_data: Any,
     ref_prebuilt: TrainedSingleReference,
-    assay_type: Union[str, int] = 0,
     quantile: float = 0.8,
     use_fine_tune: bool = True,
     fine_tune_threshold: float = 0.05,
@@ -23,15 +23,11 @@ def classify_single(
     Args:
         test_data:
             A matrix-like object where each row is a feature and each column is a test sample (usually a single cell), containing expression values.
-            Each entry may be an expression value of any kind; only the ranking within each column is used by this function.
-
-            Alternatively, a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment` containing such a matrix in one of its assays.
+            Each entry may be a relative expression value of any kind; only the ranking within each column is used by this function.
+            Rows should correspond to the same features that were used to contruct ``ref_prebuilt``.
 
         ref_prebuilt:
             A pre-built reference created with :py:func:`~singler.train_single`.
-
-        assay_type:
-            Assay containing the expression matrix, if ``test_data`` is a :py:class:`~summarizedexperiment.SummarizedExperiment.SummarizedExperiment`.
 
         quantile:
             Quantile of the correlation distribution for computing the score for each label.
@@ -69,19 +65,15 @@ def classify_single(
         >>> ref = scranpy.normalize_rna_counts_se(ref)
         >>> 
         >>> # Training and applying a classifier.
-        >>> built = singler.train_single(ref, ref.get_column_data()["label"], ref.get_row_names())
-        >>> res = singler.classify_single(test, built)
+        >>> built = singler.train_single(ref.get_assay("logcounts"), ref.get_column_data()["label"])
+        >>> res = singler.classify_single(test.get_assay("counts"), built)
         >>> print(res)
         >>> import collections
         >>> print(collections.Counter(zip(res["best"], test.get_column_data()["label"])))
     """
 
-    if isinstance(test_data, summarizedexperiment.SummarizedExperiment):
-        test_data = test_data.assay(assay_type)
-
     test_ptr = mattress.initialize(test_data)
-
-    best, raw_scores, delta = lib.classify_single(
+    best, raw_scores, delta = _lib.classify_single(
         test_ptr.ptr,
         ref_prebuilt._ptr,
         quantile,
@@ -90,7 +82,7 @@ def classify_single(
         num_threads
     )
 
-    all_labels = ref_prebuilt.labels
+    all_labels = ref_prebuilt.get_labels()
     scores = {}
     for i, l in enumerate(all_labels):
         scores[l] = raw_scores[i]
@@ -100,10 +92,6 @@ def classify_single(
         "best": [all_labels[b] for b in best], 
         "scores": scores_df, 
         "delta": delta
-    })
-    output = output.set_metadata({
-        "used": ref_prebuilt.marker_subset(),
-        "markers": ref_prebuilt.markers,
     })
 
     return output
