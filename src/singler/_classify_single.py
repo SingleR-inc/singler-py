@@ -65,11 +65,7 @@ def classify_single(
         >>> ref = scranpy.normalize_rna_counts_se(ref)
         >>> 
         >>> # Training and applying a classifier.
-        >>> built = singler.train_single(
-        >>>     ref.get_assay("logcounts"),
-        >>>     ref.get_column_data()["label"],
-        >>>     ref.get_row_names()
-        >>> )
+        >>> built = singler.train_single(ref.get_assay("logcounts"), ref.get_column_data()["label"])
         >>> res = singler.classify_single(test.get_assay("counts"), built)
         >>> print(res)
         >>> import collections

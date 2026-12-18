@@ -26,18 +26,21 @@ def test_clean_matrix():
     out = numpy.random.rand(20, 10)
     features = ["FEATURE_" + str(i) for i in range(out.shape[0])]
 
-    out2, feats = _clean_matrix(out, features, check_missing=True, num_threads=1)
+    out2, feats, keep = _clean_matrix(out, features, check_missing=True, num_threads=1)
     assert feats == features
     assert (out2[1, :] == out[1, :]).all()
     assert (out2[:, 2] == out[:, 2]).all()
+    assert keep is None
 
-    out2, feats = _clean_matrix(out, features,  check_missing=False, num_threads=1)
+    out2, feats, keep = _clean_matrix(out, features,  check_missing=False, num_threads=1)
     assert feats == features
     assert (out2[3, :] == out[3, :]).all()
     assert (out2[:, 4] == out[:, 4]).all()
+    assert keep is None
 
     tmp = numpy.copy(out)
     tmp[0, 5] = numpy.nan
-    out2, feats = _clean_matrix(tmp, features, check_missing=True, num_threads=1)
+    out2, feats, keep = _clean_matrix(tmp, features, check_missing=True, num_threads=1)
     assert feats == features[1:]
     assert (out2[:, 4] == out[1:, 4]).all()
+    assert list(keep) == list(range(1, 20))
