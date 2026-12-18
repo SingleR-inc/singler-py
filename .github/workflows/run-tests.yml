@@ -12,11 +12,25 @@ jobs:
     strategy:
       matrix:
         os: ["ubuntu-latest", "macos-latest"]
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["oldest", "latest"]
+        build-type: [ 'default' ]
+        include:
+          - os: 'ubuntu-latest'
+            python-version: 'latest'
+            build-type: 'no-gil'
+          - os: 'macos-latest'
+            python-version: 'latest'
+            build-type: 'no-gil'
 
-    name: ${{matrix.os}}, Python ${{ matrix.python-version }}
+    name: ${{ matrix.os}}, ${{ matrix.python-version }} Python, ${{ matrix.build-type }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - name: Find supported Python
+        uses: BiocPy/find-supported-python@v1
+        id: find-version
+        with:
+          which: ${{ matrix.python-version }}
 
       - name: Setup Python
         uses: actions/setup-python@v6
@@ -34,17 +48,29 @@ jobs:
           echo "CACHEDIR=${CACHEDIR}" >> $GITHUB_ENV
 
       - name: Cache gypsum assets
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.CACHEDIR }}
           key: gypsum-${{ matrix.os }}-${{ matrix.python-version }}
+
+      - name: Install the package
+        if: ${{ matrix.python-version != 'latest' }}
+        run: python3 -m pip install --group test .[all]
+
+      - name: Install the package
+        if: ${{ matrix.python-version == 'latest' }} # no h5py support for 3.15 yet, so we'll just skip this.
+        run: |
+            python3 -m pip install --group test .
 
       - name: Extract examples from docstrings
         run: |
           echo "def test_docstrings():" > tests/test_docstrings.py
           cat src/singler/*.py | sed "s/^/#/" | sed "s/^# *>>> /    /" >> tests/test_docstrings.py
 
-      - name: Test with tox
+      - name: Remove h5py-related examples
+        if: ${{ matrix.python-version == 'latest' }} # no h5py support for 3.15 yet, so we'll just skip this.
         run: |
-          pip install tox
-          tox -vvv
+            rm tests/test_celldex.py
+
+      - name: Test the package
+        run: python3 -m pytest --cov=singler
