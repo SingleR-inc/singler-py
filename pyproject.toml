@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core", "mattress==0.5.0.dev4", "assorthead==0.3.0.dev3", "pybind11"]
+requires = ["scikit-build-core", "mattress==0.5.0.dev4", "assorthead==0.3.0.dev4", "pybind11"]
 build-backend = "scikit_build_core.build"
 
 [project]
