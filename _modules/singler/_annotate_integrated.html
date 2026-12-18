@@ -299,7 +299,7 @@
 <a class="viewcode-back" href="../../api/singler.html#singler.annotate_integrated">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">annotate_integrated</span><span class="p">(</span>
     <span class="n">test_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-    <span class="n">references</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">,</span>
+    <span class="n">references</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">NamedList</span><span class="p">,</span>
     <span class="n">test_features</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">test_assay_type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="n">test_check_missing</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
@@ -322,6 +322,9 @@
 <span class="sd">        references:</span>
 <span class="sd">            Dictionary where the keys are the names of the references and the values are tuples of reference-specific information.</span>
 <span class="sd">            Each tuple should be constructed by :py:func:`~prepare_for_annotate_integrated`.</span>
+
+<span class="sd">            Alternatively, a named :py:class:`~biocutils.NamedList` may be provided.</span>
+<span class="sd">            Each entry should be a reference-specific tuple while each name should be that of the reference.</span>
 
 <span class="sd">        test_features:</span>
 <span class="sd">            Sequence of length equal to the number of rows in ``test_data``, containing the feature identifier for each row.</span>

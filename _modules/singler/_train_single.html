@@ -341,7 +341,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">train_single</span><span class="p">(</span>
     <span class="n">ref_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">ref_labels</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">,</span>
-    <span class="n">markers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">markers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span> <span class="o">|</span> <span class="n">biocutils</span><span class="o">.</span><span class="n">NamedList</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">marker_method</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"classic"</span><span class="p">,</span> <span class="s2">"auc"</span><span class="p">,</span> <span class="s2">"cohens_d"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"classic"</span><span class="p">,</span>
     <span class="n">num_markers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">marker_args</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{},</span>
@@ -371,6 +371,9 @@
 <span class="sd">            While not strictly required, it is recommended that marker genes are ordered by decreasing importance,</span>
 <span class="sd">            i.e., ``markers[a][b][0]`` should be the strongest marker gene that is upregulated in ``a`` compared to ``b``.</span>
 <span class="sd">            This ordering is used by :py:func:`~singler.train_integrated` to assemble a concise subset of markers for each label.</span>
+
+<span class="sd">            Alternatively, a named :py:class:`~biocutils.NamedList` may be used in place of any dictionary.</span>
+<span class="sd">            Each label should be present in the names of the ``NamedList``. </span>
 
 <span class="sd">        marker_method:</span>
 <span class="sd">            Method to identify markers from each pairwise comparisons between labels in ``ref_data``.</span>
